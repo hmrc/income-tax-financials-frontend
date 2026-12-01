@@ -25,10 +25,11 @@ import helpers.FinancialDetailsStub
 import testConstants.FinancialDetailsIntegrationTestConstants.*
 import models.claimToAdjustPoa.{Increase, MainIncomeLower, PoaAmendmentData}
 import services.PaymentOnAccountSessionService
-import play.api.http.Status.{INTERNAL_SERVER_ERROR, OK, SEE_OTHER}
+import play.api.http.Status.*
 import play.api.i18n.MessagesApi
 import play.api.test.Helpers.{await, defaultAwaitTimeout}
 import helpers.GetInsourceDetailsStub
+import play.api.libs.json.*
 
 class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
 

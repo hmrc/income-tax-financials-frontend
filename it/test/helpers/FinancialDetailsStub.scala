@@ -17,11 +17,10 @@
 package helpers
 
 import com.github.tomakehurst.wiremock.stubbing.StubMapping
-import common.helpers.WiremockHelper
-import common.models.core.Nino
-import common.testConstants.BaseIntegrationTestConstants.getCurrentTaxYearEnd
-import financials.models.Payment
-import financials.models.repaymentHistory.RepaymentHistoryModel
+import models.core.Nino
+import testConstants.BaseIntegrationTestConstants.getCurrentTaxYearEnd
+import models.Payment
+import models.repaymentHistory.RepaymentHistoryModel
 import play.api.http.Status.*
 import play.api.libs.json.{JsValue, Json}
 

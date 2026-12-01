@@ -17,10 +17,9 @@
 package controllers.claimToAdjustPoa
 
 import controllers.ControllerISpecHelper
-
-
 import enums.{MTDIndividual, MTDSupportingAgent, MTDUserRole}
 import testConstants.IncomeSourceIntegrationTestConstants.*
+import testConstants.FinancialDetailsIntegrationTestConstants.*
 import services.PaymentOnAccountSessionService
 import play.api.http.Status.{INTERNAL_SERVER_ERROR, OK}
 import play.api.libs.json.JsValue

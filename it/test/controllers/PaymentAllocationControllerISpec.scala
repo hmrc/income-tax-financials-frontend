@@ -25,7 +25,7 @@ import helpers.FinancialDetailsStub
 import models.audit.PaymentAllocationsResponseAuditModel
 import models.paymentAllocationCharges.FinancialDetailsWithDocumentDetailsModel
 import testConstants.PaymentAllocationIntegrationTestConstants.*
-import testConstants.FinancialDetailsIntegrationTestConstants.{testValidFinancialDetailsModelJson, paymentHistoryBusinessAndPropertyResponse}
+import testConstants.FinancialDetailsIntegrationTestConstants.{testValidFinancialDetailsModelWithPaymentAllocationJson, paymentHistoryBusinessAndPropertyResponse, testValidFinancialDetailsModelJson}
 import play.api.http.Status.OK
 import play.api.libs.json.{JsValue, Json}
 import play.api.libs.ws.WSResponse

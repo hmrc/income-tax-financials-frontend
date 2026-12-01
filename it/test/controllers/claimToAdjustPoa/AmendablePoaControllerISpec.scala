@@ -25,9 +25,10 @@ import helpers.FinancialDetailsStub
 import models.claimToAdjustPoa.{OtherIncomeLower, PoaAmendmentData}
 import services.PaymentOnAccountSessionService
 import testConstants.FinancialDetailsIntegrationTestConstants.*
-import play.api.http.Status.{INTERNAL_SERVER_ERROR, OK}
+import play.api.http.Status.*
 import play.api.test.Helpers.{await, defaultAwaitTimeout}
 import helpers.GetInsourceDetailsStub
+import play.api.libs.json.*
 
 class AmendablePoaControllerISpec extends ControllerISpecHelper {
 

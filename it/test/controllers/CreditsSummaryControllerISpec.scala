@@ -21,6 +21,7 @@ import enums.{MTDIndividual, MTDSupportingAgent, MTDUserRole}
 import helpers.servicemocks.AuditStub
 import helpers.GetInsourceDetailsStub
 import models.audit.IncomeSourceDetailsResponseAuditModel
+import models.incomeSourceDetails.IncomeSourceDetailsModel
 import play.api.http.Status.OK
 import play.api.i18n.{Messages, MessagesApi}
 import play.api.libs.ws.WSResponse
