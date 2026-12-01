@@ -23,7 +23,7 @@ import common.helpers.servicemocks.AuditStub.verifyAuditContainsDetail
 import common.models.core.AccountingPeriodModel
 import common.models.incomeSourceDetails.{BusinessDetailsModel, IncomeSourceDetailsModel}
 import common.testConstants.BaseIntegrationTestConstants.*
-import financials.controllers.claimToAdjustPoa.routes.PoaAdjustedController
+import financials.controllers.claimToAdjustPoa.routes.*
 import financials.helpers.FinancialDetailsStub
 import financials.models.audit.AdjustPaymentsOnAccountAuditModel
 import financials.models.claimToAdjustPoa.ClaimToAdjustPoaResponse.ClaimToAdjustPoaSuccess
@@ -238,73 +238,73 @@ class CheckYourAnswersControllerISpec extends ControllerISpecHelper {
                 verifyAuditContainsDetail(auditAdjustPayementsOnAccount(true, mtdUserRole).detail)
               }
 
-//              "no non-crystallised financial details are found" in {
-//                stubAuthorised(mtdUserRole)
-//                stubFinancialDetailsResponse(testEmptyFinancialDetailsModelJson)
-//                await(sessionService.setMongoData(Some(validSession)))
-//
-//                FinancialDetailsStub.stubPostClaimToAdjustPoa(
-//                  CREATED,
-//                  Json.stringify(Json.toJson(
-//                    ClaimToAdjustPoaSuccess(processingDate = "2024-01-31T09:27:17Z")
-//                  ))
-//                )
-//
-//                val result = buildPOSTMTDPostClient(path, additionalCookies, Map.empty).futureValue
-//                result should have(
-//                  httpStatus(SEE_OTHER),
-//                  redirectURI(PoaAdjustedController.show(isAgent).url)
-//                )
-//              }
+              "no non-crystallised financial details are found" in {
+                stubAuthorised(mtdUserRole)
+                stubFinancialDetailsResponse(testEmptyFinancialDetailsModelJson)
+                await(sessionService.setMongoData(Some(validSession)))
+
+                FinancialDetailsStub.stubPostClaimToAdjustPoa(
+                  CREATED,
+                  Json.stringify(Json.toJson(
+                    ClaimToAdjustPoaSuccess(processingDate = "2024-01-31T09:27:17Z")
+                  ))
+                )
+
+                val result = buildPOSTMTDPostClient(path, additionalCookies, Map.empty).futureValue
+                result should have(
+                  httpStatus(SEE_OTHER),
+                  redirectURI(PoaAdjustedController.show(isAgent).url)
+                )
+              }
             }
 
-//            "redirect to ApiFailureSubmittingPoaController" when {
-//              "an error response is returned when submitting POA" in {
-//                stubAuthorised(mtdUserRole)
-//
-//                stubFinancialDetailsResponse()
-//                await(sessionService.setMongoData(Some(validSession)))
-//
-//                FinancialDetailsStub.stubPostClaimToAdjustPoa(
-//                  BAD_REQUEST,
-//                  Json.stringify(Json.obj("message" -> "INVALID_REQUEST"))
-//                )
-//
-//                val result = buildPOSTMTDPostClient(path, additionalCookies, Map.empty).futureValue
-//                result should have(
-//                  httpStatus(SEE_OTHER),
-//                  redirectURI(ApiFailureSubmittingPoaController.show(isAgent).url)
-//                )
-//                verifyAuditContainsDetail(auditAdjustPayementsOnAccount(false, mtdUserRole).detail)
-//              }
-//            }
+            "redirect to ApiFailureSubmittingPoaController" when {
+              "an error response is returned when submitting POA" in {
+                stubAuthorised(mtdUserRole)
 
-//            s"return status $INTERNAL_SERVER_ERROR" when {
-//              "an error response is returned when requesting financial details" in {
-//                stubAuthorised(mtdUserRole)
-//
-//                stubFinancialDetailsResponse(testFinancialDetailsErrorModelJson)
-//                await(sessionService.setMongoData(Some(validSession)))
-//
-//                val result = buildPOSTMTDPostClient(path, additionalCookies, Map.empty).futureValue
-//                result should have(
-//                  httpStatus(INTERNAL_SERVER_ERROR)
-//                )
-//              }
-//
-//              "some session data is missing" in {
-//                stubAuthorised(mtdUserRole)
-//                stubFinancialDetailsResponse()
-//                await(sessionService.setMongoData(Some(
-//                  validSession.copy(poaAdjustmentReason = None)
-//                )))
-//
-//                val result = buildPOSTMTDPostClient(path, additionalCookies, Map.empty).futureValue
-//                result should have(
-//                  httpStatus(INTERNAL_SERVER_ERROR)
-//                )
-//              }
-//            }
+                stubFinancialDetailsResponse()
+                await(sessionService.setMongoData(Some(validSession)))
+
+                FinancialDetailsStub.stubPostClaimToAdjustPoa(
+                  BAD_REQUEST,
+                  Json.stringify(Json.obj("message" -> "INVALID_REQUEST"))
+                )
+
+                val result = buildPOSTMTDPostClient(path, additionalCookies, Map.empty).futureValue
+                result should have(
+                  httpStatus(SEE_OTHER),
+                  redirectURI(ApiFailureSubmittingPoaController.show(isAgent).url)
+                )
+                verifyAuditContainsDetail(auditAdjustPayementsOnAccount(false, mtdUserRole).detail)
+              }
+            }
+
+            s"return status $INTERNAL_SERVER_ERROR" when {
+              "an error response is returned when requesting financial details" in {
+                stubAuthorised(mtdUserRole)
+
+                stubFinancialDetailsResponse(testFinancialDetailsErrorModelJson)
+                await(sessionService.setMongoData(Some(validSession)))
+
+                val result = buildPOSTMTDPostClient(path, additionalCookies, Map.empty).futureValue
+                result should have(
+                  httpStatus(INTERNAL_SERVER_ERROR)
+                )
+              }
+
+              "some session data is missing" in {
+                stubAuthorised(mtdUserRole)
+                stubFinancialDetailsResponse()
+                await(sessionService.setMongoData(Some(
+                  validSession.copy(poaAdjustmentReason = None)
+                )))
+
+                val result = buildPOSTMTDPostClient(path, additionalCookies, Map.empty).futureValue
+                result should have(
+                  httpStatus(INTERNAL_SERVER_ERROR)
+                )
+              }
+            }
           }
         }
         testAuthFailures(path, mtdUserRole, Some(Map.empty))

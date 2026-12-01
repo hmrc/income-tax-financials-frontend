@@ -27,6 +27,7 @@ import common.testConstants.BaseIntegrationTestConstants.{testMtditid, testNino}
 import financials.helpers.FinancialDetailsStub
 import financials.testConstants.ClaimToAdjustPoaTestConstants.{testTaxYearPoa, validFinancialDetailsResponseBody, validSession}
 import common.helpers.GetInsourceDetailsStub
+import financials.testConstants.FinancialDetailsIntegrationTestConstants.testEmptyFinancialDetailsModelJson
 
 class YouCannotGoBackControllerISpec extends ControllerISpecHelper {
 
@@ -97,6 +98,7 @@ class YouCannotGoBackControllerISpec extends ControllerISpecHelper {
               }
               "poa data is missing" in {
                 stubAuthorised(mtdUserRole)
+                stubFinancialDetailsResponse(testEmptyFinancialDetailsModelJson)
                 await(sessionService.setMongoData(Some(validSession.copy(journeyCompleted = true))))
 
                 val result = buildGETMTDClient(path, additionalCookies).futureValue

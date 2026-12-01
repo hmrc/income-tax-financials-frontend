@@ -29,6 +29,7 @@ import org.jsoup.nodes.Document
 import play.api.http.Status.{INTERNAL_SERVER_ERROR, OK, SEE_OTHER}
 import play.api.test.Helpers.{await, defaultAwaitTimeout}
 import common.helpers.GetInsourceDetailsStub
+import play.api.libs.json.Json
 
 class WhatYouNeedToKnowControllerISpec extends ControllerISpecHelper {
 
@@ -202,13 +203,16 @@ class WhatYouNeedToKnowControllerISpec extends ControllerISpecHelper {
             }
 
             s"return $INTERNAL_SERVER_ERROR" when {
-              "no non-crystallised financial details are found" in {
+              "the financial details API returns an error" in {
                 stubAuthorised(mtdUserRole)
+                GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
+                  OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
+                )
                 FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(
-                  OK, testEmptyFinancialDetailsModelJson
+                  INTERNAL_SERVER_ERROR, Json.obj("code" -> "SERVER_ERROR", "reason" -> "Server error")
                 )
                 FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 2}-04-06", s"${testTaxYear - 1}-04-05")(
-                  OK, testEmptyFinancialDetailsModelJson
+                  INTERNAL_SERVER_ERROR, Json.obj("code" -> "SERVER_ERROR", "reason" -> "Server error")
                 )
 
                 val result = buildGETMTDClient(path, additionalCookies).futureValue
