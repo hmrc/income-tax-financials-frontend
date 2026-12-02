@@ -2407,6 +2407,12 @@ chargeSummary.paymentAllocations.bcd.cgt                           = Payment all
 chargeSummary.paymentAllocations.poa1.invalid                      = Payment allocated for first payment on account
 chargeSummary.paymentAllocations.poa2.invalid                      = Payment allocated for second payment on account
 chargeSummary.paymentAllocations.bcd.invalid                       = Payment allocated for balancing payment
+chargeSummary.paymentAllocations.overRepayment.incomeTax           = Payment allocated to income Tax for refund to pay back
+chargeSummary.paymentAllocations.overRepayment.nic4                = Payment allocated to class 4 National Insurance for refund to pay back
+chargeSummary.paymentAllocations.overRepayment.vcnic2              = Payment allocated to voluntary Class 2 National Insurance for refund to pay back
+chargeSummary.paymentAllocations.overRepayment.nic2                = Payment allocated to class 2 National Insurance for refund to pay back
+chargeSummary.paymentAllocations.overRepayment.sl                  = Payment allocated to student Loans for refund to pay back
+chargeSummary.paymentAllocations.overRepayment.cgt                 = Payment allocated to capital Gains Tax for refund to pay back
 chargeSummary.paymentAllocations.mfaDebit                          = Payment put towards HMRC adjustment
 
 chargeSummary.codingOutHeader                                      = Self Assessment payment (through your PAYE tax code)

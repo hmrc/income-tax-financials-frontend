@@ -2388,6 +2388,12 @@ chargeSummary.paymentAllocations.bcd.cgt                        = Taliad wedi’
 chargeSummary.paymentAllocations.poa1.invalid                   = Taliad wedi’i ddyrannu ar gyfer taliad cyntaf ar gyfrif
 chargeSummary.paymentAllocations.poa2.invalid                   = Taliad wedi’i ddyrannu ar gyfer ail daliad ar gyfrif
 chargeSummary.paymentAllocations.bcd.invalid                    = Taliad wedi’i ddyrannu ar gyfer taliad mantoli
+chargeSummary.paymentAllocations.overRepayment.incomeTax        = Taliad wedi’i ddyrannu i Dreth Incwm ar gyfer ad-daliad i’w dalu yn ôl
+chargeSummary.paymentAllocations.overRepayment.nic4             = Taliad wedi’i ddyrannu i Yswiriant Gwladol Dosbarth 4 ar gyfer ad-daliad i’w dalu yn ôl
+chargeSummary.paymentAllocations.overRepayment.vcnic2           = Taliad wedi’i ddyrannu i Yswiriant Gwladol Dosbarth 2 gwirfoddol ar gyfer ad-daliad i’w dalu yn ôl
+chargeSummary.paymentAllocations.overRepayment.nic2             = Taliad wedi’i ddyrannu i Yswiriant Gwladol Dosbarth 2 ar gyfer ad-daliad i’w dalu yn ôl
+chargeSummary.paymentAllocations.overRepayment.sl               = Taliad wedi’i ddyrannu i Fenthyciadau Myfyriwr ar gyfer ad-daliad i’w dalu yn ôl
+chargeSummary.paymentAllocations.overRepayment.cgt              = Taliad wedi’i ddyrannu i Dreth Enillion Cyfalaf ar gyfer ad-daliad i’w dalu yn ôl
 chargeSummary.paymentAllocations.mfaDebit                       = Taliad wedi’i roi tuag at addasiad CThEF
 
 chargeSummary.codingOutHeader                                      = Taliad Hunanasesiad (drwy’ch cod treth TWE)
