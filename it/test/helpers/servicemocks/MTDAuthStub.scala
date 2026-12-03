@@ -25,8 +25,8 @@ trait MTDAuthStub extends ComponentSpecBase {
   lazy val postAuthoriseUrl = "/auth/authorise"
   lazy val requiredConfidenceLevel = 250
 
-  def stubUnauthorised(): Unit
-  def stubBearerTokenExpired(): Unit
+  def stubUnauthorised(isNrsAuthStubCall: Boolean = false): Unit
+  def stubBearerTokenExpired(isNrsAuthStubCall: Boolean = false): Unit
   def stubAuthorisedWhenNoChecks(): Unit
 
   lazy val retrivalsJson = Json.arr(
@@ -35,6 +35,29 @@ trait MTDAuthStub extends ComponentSpecBase {
     JsString("optionalCredentials"),
     JsString("affinityGroup"),
     JsString("confidenceLevel")
+  )
+
+  lazy val nrsRetrivalsJson = Json.arr(
+    JsString("allEnrolments"),
+    JsString("optionalName"),
+    JsString("optionalCredentials"),
+    JsString("affinityGroup"),
+    JsString("confidenceLevel"),
+    JsString("internalId"),
+    JsString("externalId"),
+    JsString("agentCode"),
+    JsString("nino"),
+    JsString("dateOfBirth"),
+    JsString("email"),
+    JsString("agentInformation"),
+    JsString("groupIdentifier"),
+    JsString("credentialRole"),
+    JsString("mdtpInformation"),
+    JsString("optionalItmpName"),
+    JsString("itmpDateOfBirth"),
+    JsString("optionalItmpAddress"),
+    JsString("credentialStrength"),
+    JsString("loginTimes")
   )
 
   lazy val emptyPredicateRequest: JsValue = {

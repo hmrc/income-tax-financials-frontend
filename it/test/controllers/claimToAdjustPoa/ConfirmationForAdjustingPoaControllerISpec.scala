@@ -203,7 +203,7 @@ class ConfirmationForAdjustingPoaControllerISpec extends ControllerISpecHelper {
 
             s"return status $INTERNAL_SERVER_ERROR" when {
               "an error response is returned when requesting financial details" in {
-                stubAuthorised(mtdUserRole)
+                stubAuthorised(mtdUserRole, isNrsAuthStubCall = true)
                 stubFinancialDetailsResponse(testFinancialDetailsErrorModelJson)
                 await(sessionService.setMongoData(Some(validSession)))
 
@@ -213,7 +213,7 @@ class ConfirmationForAdjustingPoaControllerISpec extends ControllerISpecHelper {
                 )
               }
               "no non-crystallised financial details are found" in {
-                stubAuthorised(mtdUserRole)
+                stubAuthorised(mtdUserRole, isNrsAuthStubCall = true)
                 stubFinancialDetailsResponse(testEmptyFinancialDetailsModelJson)
                 await(sessionService.setMongoData(Some(validSession)))
 
@@ -223,7 +223,7 @@ class ConfirmationForAdjustingPoaControllerISpec extends ControllerISpecHelper {
                 )
               }
               "some session data is missing" in {
-                stubAuthorised(mtdUserRole)
+                stubAuthorised(mtdUserRole, isNrsAuthStubCall = true)
                 stubFinancialDetailsResponse()
                 await(sessionService.setMongoData(Some(
                   validSession.copy(poaAdjustmentReason = None)

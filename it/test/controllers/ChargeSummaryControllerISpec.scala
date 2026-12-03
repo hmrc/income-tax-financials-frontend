@@ -239,8 +239,8 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
                           "interestRate" -> 3.75,
                           "interestFromDate" -> "2018-03-29",
                           "interestEndDate" -> "2018-03-29",
-                          "accruingInterestAmount" -> 100.0,
-                          "interestOutstandingAmount" -> 80.0,
+                          "latePaymentInterestAmount" -> 100.0,
+                          "interestOutstandingAmount" -> 100.0,
                           "statisticalFlag" -> "N"
                         )),
                       "financialDetails" -> Json.arr(
@@ -249,12 +249,15 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
                           "taxYear" -> "2018",
                           "mainTransaction" -> "4930",
                           "chargeReference" -> "chargeRef",
+                          "items" -> Json.arr(Json.obj("dueDate" -> "2019-03-29"))
                         )
                       ))
 
                   stubAuthorised(mtdUserRole)
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, multipleBusinessesAndPropertyResponse)
                   FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYearTyped.endYear, financialDetailsWithInterestAndNoPaymentAllocationsResponse)
+                  FinancialDetailsStub.stubGetFinancialsByDocumentId(testNino, "1040001234")(OK,
+                    financialDetailsWithInterestAndNoPaymentAllocationsResponse)
                   FinancialDetailsStub.stubGetPaymentAllocationResponse(testNino, "", "")(200, Json.obj())
                   YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
