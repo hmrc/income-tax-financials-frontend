@@ -41,19 +41,19 @@ trait ControllerISpecHelper extends ComponentSpecBase {
 
   def homeUrl(mtdUserRole: MTDUserRole): String = appConfig.homePageUrl(mtdUserRole.isAgent)
 
-  def stubAuthorised(mtdRole: MTDUserRole, featureSwitches: List[FeatureSwitchName] = List()): Unit = {
+  def stubAuthorised(mtdRole: MTDUserRole, featureSwitches: List[FeatureSwitchName] = List(), isNrsAuthStubCall: Boolean = false): Unit = {
     stubGetFeatureSwitches(featureSwitches)
     if(mtdRole != MTDIndividual) {
       SessionDataStub.stubGetSessionDataResponseSuccess()
       stubGetCitizenDetails()
       stubGetBusinessDetails()()
     }
-    stubAuthCalls(mtdRole)
+    stubAuthCalls(mtdRole, isNrsAuthStubCall = isNrsAuthStubCall)
   }
 
-  def stubAuthCalls(mtdUserRole: MTDUserRole): Unit = mtdUserRole match {
-    case MTDIndividual => MTDIndividualAuthStub.stubAuthorisedAndMTDEnrolled()
-    case MTDPrimaryAgent => MTDAgentAuthStub.stubAuthorisedAndMTDEnrolled(false)
+  def stubAuthCalls(mtdUserRole: MTDUserRole, isNrsAuthStubCall: Boolean = false): Unit = mtdUserRole match {
+    case MTDIndividual => MTDIndividualAuthStub.stubAuthorisedAndMTDEnrolled(isNrsAuthStubCall = isNrsAuthStubCall)
+    case MTDPrimaryAgent => MTDAgentAuthStub.stubAuthorisedAndMTDEnrolled(false, isNrsAuthStubCall = isNrsAuthStubCall)
     case _ => MTDAgentAuthStub.stubAuthorisedAndMTDEnrolled(true)
   }
 

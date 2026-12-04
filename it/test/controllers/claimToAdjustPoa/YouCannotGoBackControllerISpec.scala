@@ -17,10 +17,9 @@
 package controllers.claimToAdjustPoa
 
 import controllers.ControllerISpecHelper
-
-
 import enums.{MTDIndividual, MTDSupportingAgent, MTDUserRole}
 import testConstants.IncomeSourceIntegrationTestConstants.*
+import testConstants.FinancialDetailsIntegrationTestConstants.*
 import services.PaymentOnAccountSessionService
 import play.api.http.Status.{INTERNAL_SERVER_ERROR, OK}
 import play.api.libs.json.JsValue
@@ -99,6 +98,7 @@ class YouCannotGoBackControllerISpec extends ControllerISpecHelper {
               }
               "poa data is missing" in {
                 stubAuthorised(mtdUserRole)
+                stubFinancialDetailsResponse(testEmptyFinancialDetailsModelJson)
                 await(sessionService.setMongoData(Some(validSession.copy(journeyCompleted = true))))
 
                 val result = buildGETMTDClient(path, additionalCookies).futureValue

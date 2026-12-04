@@ -258,6 +258,7 @@ class CheckYourAnswersControllerISpec extends ControllerISpecHelper {
                 )
               }
             }
+
             "redirect to ApiFailureSubmittingPoaController" when {
               "an error response is returned when submitting POA" in {
                 stubAuthorised(mtdUserRole)
@@ -291,6 +292,7 @@ class CheckYourAnswersControllerISpec extends ControllerISpecHelper {
                   httpStatus(INTERNAL_SERVER_ERROR)
                 )
               }
+
               "some session data is missing" in {
                 stubAuthorised(mtdUserRole)
                 stubFinancialDetailsResponse()

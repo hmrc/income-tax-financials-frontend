@@ -25,10 +25,11 @@ import helpers.FinancialDetailsStub
 import testConstants.FinancialDetailsIntegrationTestConstants.*
 import models.claimToAdjustPoa.{Increase, MainIncomeLower, PoaAmendmentData}
 import services.PaymentOnAccountSessionService
-import play.api.http.Status.{INTERNAL_SERVER_ERROR, OK, SEE_OTHER}
+import play.api.http.Status.*
 import play.api.i18n.MessagesApi
 import play.api.test.Helpers.{await, defaultAwaitTimeout}
 import helpers.GetInsourceDetailsStub
+import play.api.libs.json.*
 
 class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
 
@@ -37,6 +38,15 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
 
   val testTaxYear = 2024
   val sessionService: PaymentOnAccountSessionService = app.injector.instanceOf[PaymentOnAccountSessionService]
+
+  val chargeHistoryNotFoundJson: JsValue = Json.parse(
+    s"""
+       |{
+       |  "code": "NOT_FOUND",
+       |  "reason": "No charge history found for document ID: ABCD1234"
+       |}
+       |""".stripMargin
+  )
 
   override def beforeEach(): Unit = {
     super.beforeEach()
@@ -81,6 +91,9 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
                 FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 2}-04-06", s"${testTaxYear - 1}-04-05")(
                   OK, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString, poaRelevantAmount = Some(2000))
                 )
+
+                FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(NOT_FOUND, chargeHistoryNotFoundJson)
+
                 await(sessionService.setMongoData(Some(PoaAmendmentData())))
 
                 val result = buildGETMTDClient(path, additionalCookies).futureValue
@@ -89,6 +102,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
                   elementTextByClass("govuk-table__head")(msg("chargeHeading") + " " + msg("amountPreviousHeading"))
                 )
               }
+
               "User is authorised and has not previously adjusted their PoA but PoA amount is populated in session data" in {
                 stubAuthorised(mtdUserRole)
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
@@ -100,6 +114,9 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
                 FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 2}-04-06", s"${testTaxYear - 1}-04-05")(
                   OK, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString, poaRelevantAmount = Some(2000))
                 )
+
+                FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(NOT_FOUND, chargeHistoryNotFoundJson)
+
                 await(sessionService.setMongoData(Some(PoaAmendmentData(None, Some(BigDecimal(3333.33))))))
 
                 val result = buildGETMTDClient(path, additionalCookies).futureValue
@@ -108,6 +125,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
                   elementTextByClass("govuk-table__head")(msg("chargeHeading") + " " + msg("amountPreviousHeading"))
                 )
               }
+
               "User has previously adjusted their PoA" in {
                 stubAuthorised(mtdUserRole)
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
@@ -152,24 +170,13 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
                 }
               }
               s"return $INTERNAL_SERVER_ERROR" when {
-                "no non-crystallised financial details are found" in {
-                  stubAuthorised(mtdUserRole)
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(
-                    OK, testEmptyFinancialDetailsModelJson
-                  )
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 2}-04-06", s"${testTaxYear - 1}-04-05")(
-                    OK, testEmptyFinancialDetailsModelJson
-                  )
-                  await(sessionService.setMongoData(Some(PoaAmendmentData())))
-
-                  val result = buildGETMTDClient(path, additionalCookies).futureValue
-                  result should have(
-                    httpStatus(INTERNAL_SERVER_ERROR)
-                  )
-                }
 
                 "no adjust POA session is found" in {
                   stubAuthorised(mtdUserRole)
+
+                  GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK,
+                    propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString)))
+
                   FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(
                     OK, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString)
                   )
@@ -221,6 +228,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
                 sessionService.getMongo.futureValue shouldBe Right(Some(PoaAmendmentData(None, Some(1234.56))))
               }
             }
+
             s"return status $SEE_OTHER and redirect to check details page" when {
               "user has increased poa" in {
                 stubAuthorised(mtdUserRole)
@@ -245,6 +253,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
 
                 sessionService.getMongo.futureValue shouldBe Right(Some(PoaAmendmentData(Some(Increase), Some(2500.00))))
               }
+
               "user was on decrease only journey" in {
                 stubAuthorised(mtdUserRole)
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
@@ -256,6 +265,9 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
                 FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 2}-04-06", s"${testTaxYear - 1}-04-05")(
                   OK, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString, poaRelevantAmount = Some(2000))
                 )
+
+                FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(OK, testChargeHistoryJson(testMtditid, "1040000124", 1500))
+
                 await(sessionService.setMongoData(Some(PoaAmendmentData(Some(MainIncomeLower)))))
 
                 When(s"I call POST")
@@ -270,33 +282,25 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
                 sessionService.getMongo.futureValue shouldBe Right(Some(PoaAmendmentData(Some(MainIncomeLower), Some(1.11))))
               }
             }
+
             s"return $INTERNAL_SERVER_ERROR" when {
-              "no non-crystallised financial details are found" in {
+
+              "no adjust POA session is found due to an error response from charge history" in {
                 stubAuthorised(mtdUserRole)
 
+                GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
+                  OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
+                )
+
                 FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(
-                  OK, testEmptyFinancialDetailsModelJson
+                  OK, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString, poaRelevantAmount = Some(1500))
                 )
                 FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 2}-04-06", s"${testTaxYear - 1}-04-05")(
-                  OK, testEmptyFinancialDetailsModelJson
+                  OK, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString, poaRelevantAmount = Some(1500))
                 )
-                await(sessionService.setMongoData(Some(PoaAmendmentData())))
 
-                val result = buildPOSTMTDPostClient(path, additionalCookies, formData(2000)).futureValue
+                FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(INTERNAL_SERVER_ERROR, Json.obj())
 
-                result should have(
-                  httpStatus(INTERNAL_SERVER_ERROR)
-                )
-              }
-
-              "no adjust POA session is found" in {
-                stubAuthorised(mtdUserRole)
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(
-                  OK, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString)
-                )
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 2}-04-06", s"${testTaxYear - 1}-04-05")(
-                  OK, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString)
-                )
                 val result = buildPOSTMTDPostClient(path, additionalCookies, formData(2000)).futureValue
 
                 result should have(
@@ -316,6 +320,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
           if (mtdUserRole == MTDSupportingAgent) {
             testSupportingAgentAccessDenied(changePath, additionalCookies)
           } else {
+
             s"render the Enter PoA Amount page" that {
               "has the amount pre-populated" in {
                 stubAuthorised(mtdUserRole)
@@ -328,6 +333,9 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
                 FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 2}-04-06", s"${testTaxYear - 1}-04-05")(
                   OK, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString, poaRelevantAmount = Some(2000))
                 )
+
+                FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(NOT_FOUND, chargeHistoryNotFoundJson)
+
                 await(sessionService.setMongoData(Some(PoaAmendmentData(Some(MainIncomeLower), Some(100)))))
 
                 val result = buildGETMTDClient(changePath, additionalCookies).futureValue
@@ -363,6 +371,9 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
                 FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 2}-04-06", s"${testTaxYear - 1}-04-05")(
                   OK, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString, poaRelevantAmount = Some(2000))
                 )
+
+                FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(NOT_FOUND, chargeHistoryNotFoundJson)
+
                 await(sessionService.setMongoData(Some(PoaAmendmentData(Some(MainIncomeLower), Some(1200)))))
 
                 val result = buildPOSTMTDPostClient(changePath, additionalCookies, formData(100)).futureValue
@@ -373,6 +384,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
 
                 sessionService.getMongo.futureValue shouldBe Right(Some(PoaAmendmentData(Some(MainIncomeLower), Some(100))))
               }
+
               "user is on increase/decrease journey, had previously increased, is still increasing" in {
                 stubAuthorised(mtdUserRole)
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
@@ -395,6 +407,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
 
                 sessionService.getMongo.futureValue shouldBe Right(Some(PoaAmendmentData(Some(Increase), Some(2800))))
               }
+
               "user is on increase/decrease journey, had previously decreased, is now increasing" in {
                 stubAuthorised(mtdUserRole)
 
@@ -418,6 +431,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
 
                 sessionService.getMongo.futureValue shouldBe Right(Some(PoaAmendmentData(Some(Increase), Some(2800))))
               }
+
               "user is on increase/decrease journey, had previously decreased, is still decreasing" in {
                 stubAuthorised(mtdUserRole)
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
@@ -441,6 +455,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
                 sessionService.getMongo.futureValue shouldBe Right(Some(PoaAmendmentData(Some(MainIncomeLower), Some(1000))))
               }
             }
+
             s"return status $SEE_OTHER and redirect to select your reason page" when {
               "user is on increase/decrease journey, had previously increased, is now decreasing" in {
                 stubAuthorised(mtdUserRole)
