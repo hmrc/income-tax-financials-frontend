@@ -57,6 +57,7 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
   val testTaxYearPoa: Int = getCurrentTaxYearEnd.getYear
 
   val testDate: LocalDate = LocalDate.parse("2022-01-01")
+  val yearOfMigration = "2018"
 
   val configuredChargeItemGetter: List[FinancialDetail] => DocumentDetail => Option[ChargeItem] =
     getChargeItemOpt
@@ -140,12 +141,14 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
                 stubAuthorised(mtdUserRole)
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK,
                   propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString)))
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(OK,
+
+                FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear,
                   testValidFinancialDetailsModelJsonCodingOut(2000, 2000, (testTaxYear - 1).toString, testDate.plusYears(1).toString))
+
                 FinancialDetailsStub.stubGetOutstandingChargesResponse(
                   "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(OK, validOutStandingChargeResponseJsonWithoutAciAndBcdCharges)
                 FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                YearOfMigrationStub.stubGetYearOfMigration("2018")
+                YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                 whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                   AuditStub.verifyAuditContainsDetail(WhatYouOweResponseAuditModel(testUser(mtdUserRole), whatYouOweFinancialDetailsEmptyBCDCharge)(testDateService).detail)
@@ -164,12 +167,14 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
               "has a multiple charge from financial details and BCD and ACI charges from CESA" in {
                 stubAuthorised(mtdUserRole, List(SelfServeTimeToPayR17))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString)))
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(OK,
+
+                FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear,
                   testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString))
+
                 FinancialDetailsStub.stubGetOutstandingChargesResponse(
                   "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(OK, validOutStandingChargeResponseJsonWithAciAndBcdCharges)
                 FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                YearOfMigrationStub.stubGetYearOfMigration("2018")
+                YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                 whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                   AuditStub.verifyAuditContainsDetail(WhatYouOweResponseAuditModel(testUser(mtdUserRole), whatYouOweDataWithDataDueIn30DaysIt)(dateService).detail)
@@ -206,12 +211,12 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
                 val financialDetailsResponseJson = testValidFinancialDetailsModelJson(2000, 2000, testTaxYear.toString, testDate.minusDays(15).toString)
                 val financialDetailsModel = financialDetailsResponseJson.as[FinancialDetailsModel]
 
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(OK,
-                  financialDetailsResponseJson)
+                FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear, financialDetailsResponseJson)
+
                 FinancialDetailsStub.stubGetOutstandingChargesResponse(
                   "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(OK, validOutStandingChargeResponseJsonWithoutAciAndBcdCharges)
                 FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                YearOfMigrationStub.stubGetYearOfMigration("2018")
+                YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                 whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                   val whatYouOweChargesList = {
@@ -274,11 +279,12 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
                   )
                 )
 
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(OK, mixedJson)
+                FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear, mixedJson)
+
                 FinancialDetailsStub.stubGetOutstandingChargesResponse(
                   "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(OK, testValidOutStandingChargeResponseJsonWithAciAndBcdCharges)
                 FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                YearOfMigrationStub.stubGetYearOfMigration("2018")
+                YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                 whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                   AuditStub.verifyAuditContainsDetail(WhatYouOweResponseAuditModel(testUser(mtdUserRole), whatYouOweWithAZeroOutstandingAmount())(dateService).detail)
@@ -316,12 +322,12 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
                 val financialDetailsResponseJson = testValidFinancialDetailsModelJson(2000, 2000, testTaxYear.toString, testDate.minusDays(15).toString, dunningLock = noDunningLock)
                 val financialDetailsModel = financialDetailsResponseJson.as[FinancialDetailsModel]
 
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(OK,
-                  financialDetailsResponseJson)
+                FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear, financialDetailsResponseJson)
+
                 FinancialDetailsStub.stubGetOutstandingChargesResponse(
                   "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(OK, validOutStandingChargeResponseJsonWithoutAciAndBcdCharges)
                 FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                YearOfMigrationStub.stubGetYearOfMigration("2018")
+                YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                 whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                   val whatYouOweChargesList = {
@@ -357,12 +363,12 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
                   chargeClassification = "RA", totalSoAmt = BigDecimal(1754.33))
                 val financialDetailsModel = financialDetailsResponseJson.as[FinancialDetailsModel]
 
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(OK,
-                  financialDetailsResponseJson)
+                FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear, financialDetailsResponseJson)
+
                 FinancialDetailsStub.stubGetOutstandingChargesResponse(
                   "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(OK, validOutStandingChargeResponseJsonWithoutAciAndBcdCharges)
                 FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                YearOfMigrationStub.stubGetYearOfMigration("2018")
+                YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                 whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                   val whatYouOweChargesList = {
@@ -398,12 +404,12 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
                 val financialDetailsResponseJson = testValidFinancialDetailsModelJson(2000, 2000, testTaxYear.toString, testDate.minusDays(15).toString, dunningLock = twoDunningLocks, chargeClassification = "RA", totalSoAmt = BigDecimal(1754.33))
                 val financialDetailsModel = financialDetailsResponseJson.as[FinancialDetailsModel]
 
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(OK,
-                  financialDetailsResponseJson)
+                FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear, financialDetailsResponseJson)
+
                 FinancialDetailsStub.stubGetOutstandingChargesResponse(
                   "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(OK, validOutStandingChargeResponseJsonWithoutAciAndBcdCharges)
                 FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                YearOfMigrationStub.stubGetYearOfMigration("2018")
+                YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                 whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                   val whatYouOweChargesList = {
@@ -436,10 +442,10 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
                   stubAuthorised(mtdUserRole)
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, None))
 
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06",
-                    s"$testTaxYear-04-05")(OK, testEmptyFinancialDetailsModelJson)
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear, testEmptyFinancialDetailsModelJson)
+
                   FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                     AuditStub.verifyAuditContainsDetail(WhatYouOweResponseAuditModel(testUser(mtdUserRole), whatYouOweNoChargeList)(dateService).detail)
@@ -464,13 +470,14 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
                 "YearOfMigration exists but not the first year" in {
                   stubAuthorised(mtdUserRole)
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString)))
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino,
-                    s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(OK, testEmptyFinancialDetailsModelJson)
+
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear, testEmptyFinancialDetailsModelJson)
+
                   FinancialDetailsStub.stubGetOutstandingChargesResponse(
                     "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(OK, validOutStandingChargeResponseJsonWithoutAciAndBcdCharges)
 
                   FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                     AuditStub.verifyAuditContainsDetail(WhatYouOweResponseAuditModel(testUser(mtdUserRole), whatYouOweNoChargeList)(dateService).detail)
@@ -507,9 +514,11 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
                   )
                   FinancialDetailsStub.stubGetOutstandingChargesResponse(
                     "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(OK, validOutStandingChargeResponseJsonWithoutAciAndBcdCharges)
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(OK, mixedJson)
+
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear, mixedJson)
+
                   FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
 
@@ -556,9 +565,11 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
 
                   FinancialDetailsStub.stubGetOutstandingChargesResponse(
                     "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(OK, validOutStandingChargeResponseJsonWithAciAndBcdCharges)
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(OK, mixedJson)
+
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear, mixedJson)
+
                   FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                     AuditStub.verifyAuditContainsDetail(WhatYouOweResponseAuditModel(testUser(mtdUserRole), whatYouOweOutstandingChargesOnly)(dateService).detail)
@@ -592,12 +603,13 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
                   stubAuthorised(mtdUserRole, List(SelfServeTimeToPayR17))
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK,
                     propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString)))
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(OK,
-                    testValidFinancialDetailsModelJson(2000, 2000, testTaxYear.toString, testDate.plusYears(1).toString))
+
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear, testValidFinancialDetailsModelJson(2000, 2000, testTaxYear.toString, testDate.plusYears(1).toString))
+
                   FinancialDetailsStub.stubGetOutstandingChargesResponse(
                     "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(OK, validOutStandingChargeResponseJsonWithoutAciAndBcdCharges)
                   FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                     AuditStub.verifyAuditContainsDetail(WhatYouOweResponseAuditModel(testUser(mtdUserRole), whatYouOweFinancialDetailsEmptyBCDCharge)(dateService).detail)
@@ -631,13 +643,14 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
                   stubAuthorised(mtdUserRole, List(SelfServeTimeToPayR17))
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK,
                     propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString)))
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(OK,
-                    testValidFinancialDetailsModelJsonCodingOut(2000, 2000, testTaxYear.toString,
-                      testDate.toString, 0, (testTaxYear - 1).toString, totalLiabilityAmount = 43.21))
+
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear, testValidFinancialDetailsModelJsonCodingOut(2000, 2000, testTaxYear.toString,
+                    testDate.toString, 0, (testTaxYear - 1).toString, totalLiabilityAmount = 43.21))
+
                   FinancialDetailsStub.stubGetOutstandingChargesResponse(
                     "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(OK, validOutStandingChargeResponseJsonWithoutAciAndBcdCharges)
                   FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                     GetInsourceDetailsStub.verifyGetIncomeSourceDetails(testMtditid)
@@ -667,12 +680,13 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
               "has a multiple charges ~ TxM extension" in {
                 stubAuthorised(mtdUserRole, List(SelfServeTimeToPayR17))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString)))
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(OK,
-                  testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString, isClass2Nic = true))
+
+                FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString, isClass2Nic = true))
+
                 FinancialDetailsStub.stubGetOutstandingChargesResponse(
                   "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(OK, validOutStandingChargeResponseJsonWithAciAndBcdCharges)
                 FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                YearOfMigrationStub.stubGetYearOfMigration("2018")
+                YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                 whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                   AuditStub.verifyAuditContainsDetail(WhatYouOweResponseAuditModel(testUser(mtdUserRole), whatYouOweDataWithDataDueInSomeDays)(dateService).detail)
@@ -705,12 +719,13 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
               "has MFA Debits on the Payment Tab" in {
                 stubAuthorised(mtdUserRole)
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString)))
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(OK,
-                  testValidFinancialDetailsModelMFADebitsJson(2000, 2000, testTaxYear.toString, testDate.plusYears(1).toString))
+
+                FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear, testValidFinancialDetailsModelMFADebitsJson(2000, 2000, testTaxYear.toString, testDate.plusYears(1).toString))
+
                 FinancialDetailsStub.stubGetOutstandingChargesResponse(
                   "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(OK, validOutStandingChargeResponseJsonWithoutAciAndBcdCharges)
                 FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                YearOfMigrationStub.stubGetYearOfMigration("2018")
+                YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                 whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                   GetInsourceDetailsStub.verifyGetIncomeSourceDetails(testMtditid)
@@ -731,13 +746,17 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
               "has a POA section" when {
                   "a user has valid POAs" in {
                     stubAuthorised(mtdUserRole)
-                    GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, propertyOnlyResponseWithMigrationData(testTaxYearPoa - 1, Some(testTaxYearPoa.toString)))
+                    GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, propertyOnlyResponseWithMigrationData(testTaxYearPoa - 1, Some("2020")))
+
                     FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYearPoa - 1}-04-06", s"$testTaxYearPoa-04-05")(OK,
                       testValidFinancialDetailsModelJson(2000, 2000, (testTaxYearPoa - 1).toString, testDate.toString))
                     FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYearPoa - 2}-04-06", s"${testTaxYearPoa - 1}-04-05")(OK,
                       testValidFinancialDetailsModelJson(2000, 2000, (testTaxYearPoa - 1).toString, testDate.toString))
+                    FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYearPoa - 3}-04-06", s"${testTaxYearPoa - 2}-04-05")(NOT_FOUND, Json.obj())
+                    FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYearPoa - 4}-04-06", s"${testTaxYearPoa - 3}-04-05")(NOT_FOUND, Json.obj())
+
                     FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                    YearOfMigrationStub.stubGetYearOfMigration("2018")
+                    YearOfMigrationStub.stubGetYearOfMigration("2020")
 
                     whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                       result should have(
@@ -749,13 +768,17 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
 
                   "has valid POAs that have been paid in full" in {
                     stubAuthorised(mtdUserRole)
-                    GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, propertyOnlyResponseWithMigrationData(testTaxYearPoa - 1, Some(testTaxYearPoa.toString)))
+                    GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, propertyOnlyResponseWithMigrationData(testTaxYearPoa - 1, Some("2020")))
+
                     FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYearPoa - 1}-04-06", s"$testTaxYearPoa-04-05")(OK,
                       testValidFinancialDetailsModelJson(2000, 0, (testTaxYearPoa - 1).toString, testDate.toString))
                     FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYearPoa - 2}-04-06", s"${testTaxYearPoa - 1}-04-05")(OK,
                       testValidFinancialDetailsModelJson(2000, 0, (testTaxYearPoa - 1).toString, testDate.toString))
+                    FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYearPoa - 3}-04-06", s"${testTaxYearPoa - 2}-04-05")(NOT_FOUND, Json.obj())
+                    FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYearPoa - 4}-04-06", s"${testTaxYearPoa - 3}-04-05")(NOT_FOUND, Json.obj())
+
                     FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                    YearOfMigrationStub.stubGetYearOfMigration("2018")
+                    YearOfMigrationStub.stubGetYearOfMigration("2020")
 
                     whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                       result should have(
@@ -768,13 +791,17 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
               "not show POA section" when {
                   "a user does not have valid POAs" in {
                     stubAuthorised(mtdUserRole)
-                    GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, propertyOnlyResponseWithMigrationData(testTaxYearPoa - 1, Some(testTaxYearPoa.toString)))
+                    GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, propertyOnlyResponseWithMigrationData(testTaxYearPoa - 1, Some("2020")))
+
                     FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYearPoa - 1}-04-06", s"$testTaxYearPoa-04-05")(OK,
                       testEmptyFinancialDetailsModelJson)
                     FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYearPoa - 2}-04-06", s"${testTaxYearPoa - 1}-04-05")(OK,
                       testEmptyFinancialDetailsModelJson)
+                    FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYearPoa - 3}-04-06", s"${testTaxYearPoa - 2}-04-05")(NOT_FOUND, Json.obj())
+                    FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYearPoa - 4}-04-06", s"${testTaxYearPoa - 3}-04-05")(NOT_FOUND, Json.obj())
+
                     FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                    YearOfMigrationStub.stubGetYearOfMigration("2018")
+                    YearOfMigrationStub.stubGetYearOfMigration("2020")
 
                     whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                       result should have(
@@ -806,11 +833,11 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
                           )
                         )
 
-                        FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(OK, mixedJson)
+                        FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear, mixedJson)
                         FinancialDetailsStub.stubGetOutstandingChargesResponse(
                           "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(OK, validOutStandingChargeResponseJsonWithAciAndBcdCharges)
                         FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                        YearOfMigrationStub.stubGetYearOfMigration("2018")
+                        YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                         whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                           result should have(
@@ -835,12 +862,11 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
                     stubAuthorised(mtdUserRole)
                     GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK,
                       propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString)))
-                    FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino,
-                      s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(INTERNAL_SERVER_ERROR, testFinancialDetailsErrorModelJson)
+                    FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear, testFinancialDetailsErrorModelJson, INTERNAL_SERVER_ERROR)
                     FinancialDetailsStub.stubGetOutstandingChargesResponse(
                       "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(INTERNAL_SERVER_ERROR, testOutstandingChargesErrorModelJson)
                     FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                    YearOfMigrationStub.stubGetYearOfMigration("2018")
+                    YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                     whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                       GetInsourceDetailsStub.verifyGetIncomeSourceDetails(testMtditid)
@@ -858,12 +884,11 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
                   stubAuthorised(mtdUserRole)
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK,
                     propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString)))
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino,
-                    s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(INTERNAL_SERVER_ERROR, testFinancialDetailsErrorModelJson)
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear, testFinancialDetailsErrorModelJson, INTERNAL_SERVER_ERROR)
                   FinancialDetailsStub.stubGetOutstandingChargesResponse(
                     "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(OK, validOutStandingChargeResponseJsonWithAciAndBcdCharges)
                   FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                     GetInsourceDetailsStub.verifyGetIncomeSourceDetails(testMtditid)
@@ -881,12 +906,11 @@ class WhatYouOweControllerISpec extends ControllerISpecHelper
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK,
                     propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString)))
 
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(OK,
-                    testValidFinancialDetailsModelJson(2000, 2000, testTaxYear.toString, testDate.toString))
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYear, testValidFinancialDetailsModelJson(2000, 2000, testTaxYear.toString, testDate.toString))
                   FinancialDetailsStub.stubGetOutstandingChargesResponse(
                     "utr", testSaUtr.toLong, (testTaxYear - 1).toString)(INTERNAL_SERVER_ERROR, testOutstandingChargesErrorModelJson)
                   FinancialDetailsStub.stubPostStartSelfServeTimeToPayJourney()(CREATED, Json.toJson(SelfServeTimeToPayJourneyResponseModel("journey-id", "nextUrl")))
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   whenReady(buildGETMTDClient(path, additionalCookies)) { result =>
                     GetInsourceDetailsStub.verifyGetIncomeSourceDetails(testMtditid)

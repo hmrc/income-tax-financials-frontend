@@ -24,7 +24,7 @@ import uk.gov.hmrc.auth.core.{AffinityGroup, Enrolment}
 
 object MTDIndividualAuthStub extends MTDAuthStub {
 
-  lazy val enrolledIndividualRequest: JsValue = {
+  def enrolledIndividualRequest(isNrsAuthStubCall: Boolean = false): JsValue = {
     lazy val isAgentPredicate = AffinityGroup.Agent
     lazy val isNotAgentPredicate = AffinityGroup.Organisation or AffinityGroup.Individual
     lazy val hasEnrolment = Enrolment("HMRC-MTD-IT")
@@ -34,88 +34,114 @@ object MTDIndividualAuthStub extends MTDAuthStub {
       Json.arr(predicate.toJson)
     }
 
-    Json.obj(
-      "authorise" -> predicateJson,
-      "retrieve" -> Json.arr(
-        JsString("allEnrolments"),
-        JsString("optionalName"),
-        JsString("optionalCredentials"),
-        JsString("affinityGroup"),
-        JsString("confidenceLevel")
+    if (isNrsAuthStubCall) {
+      Json.obj(
+        "authorise" -> predicateJson,
+        "retrieve" -> Json.arr(
+          JsString("allEnrolments"),
+          JsString("optionalName"),
+          JsString("optionalCredentials"),
+          JsString("affinityGroup"),
+          JsString("confidenceLevel"),
+          JsString("internalId"),
+          JsString("externalId"),
+          JsString("nino"),
+          JsString("dateOfBirth"),
+          JsString("email"),
+          JsString("groupIdentifier"),
+          JsString("credentialRole"),
+          JsString("mdtpInformation"),
+          JsString("optionalItmpName"),
+          JsString("itmpDateOfBirth"),
+          JsString("optionalItmpAddress"),
+          JsString("credentialStrength"),
+          JsString("loginTimes")
+        )
       )
-    )
+    } else {
+      Json.obj(
+        "authorise" -> predicateJson,
+        "retrieve" -> Json.arr(
+          JsString("allEnrolments"),
+          JsString("optionalName"),
+          JsString("optionalCredentials"),
+          JsString("affinityGroup"),
+          JsString("confidenceLevel")
+        )
+      )
+    }
   }
 
-  def stubAuthorisedAndMTDEnrolled(confidenceLevel: Option[Int] = None): Unit = {
+  def stubAuthorisedAndMTDEnrolled(confidenceLevel: Option[Int] = None, isNrsAuthStubCall: Boolean = false): Unit = {
 
     stubPostWithRequest(
       url = postAuthoriseUrl,
-      requestBody = enrolledIndividualRequest,
+      requestBody = enrolledIndividualRequest(isNrsAuthStubCall),
       status = Status.OK,
       responseBody = mtdIndividualUserSuccessResponse(confidenceLevel)
     )
   }
 
-  def stubAuthorisedWithNoName(): Unit = {
+  def stubAuthorisedWithNoName(isNrsAuthStubCall: Boolean = false): Unit = {
 
     stubPostWithRequest(
       url = postAuthoriseUrl,
-      requestBody = enrolledIndividualRequest,
+      requestBody = enrolledIndividualRequest(isNrsAuthStubCall),
       status = Status.OK,
       responseBody = mtdIndividualUserSuccessResponse(hasName = false)
     )
   }
 
-  def stubAuthorisedNoNino(): Unit = {
+  def stubAuthorisedNoNino(isNrsAuthStubCall: Boolean = false): Unit = {
 
     stubPostWithRequest(
       url = postAuthoriseUrl,
-      requestBody = enrolledIndividualRequest,
+      requestBody = enrolledIndividualRequest(isNrsAuthStubCall),
       status = Status.OK,
       responseBody = mtdIndividualUserSuccessResponse(hasNinoEnrolment = false)
     )
   }
 
-  def stubAuthorisedButAgent(): Unit = {
+  def stubAuthorisedButAgent(isNrsAuthStubCall: Boolean = false): Unit = {
 
     stubPostWithRequest(
       url = postAuthoriseUrl,
-      requestBody = enrolledIndividualRequest,
+      requestBody = enrolledIndividualRequest(isNrsAuthStubCall),
       status = Status.OK,
       responseBody = mtdAgentSuccessResponse
     )
   }
 
 
-  def stubInsufficientEnrolments(): Unit = {
+  def stubInsufficientEnrolments(isNrsAuthStubCall: Boolean = false): Unit = {
     val responseHeaders = Map("WWW-Authenticate" -> "MDTP detail=\"InsufficientEnrolments\"",
       "Failing-Enrolment" -> "no HMRC-MTD-IT enrolment")
 
     stubPostWithRequestAndResponseHeaders(
       url = postAuthoriseUrl,
-      requestBody = enrolledIndividualRequest,
+      requestBody = enrolledIndividualRequest(isNrsAuthStubCall),
       status = Status.UNAUTHORIZED,
       responseHeaders = responseHeaders
     )
   }
 
-  override def stubUnauthorised(): Unit = {
+  override def stubUnauthorised(isNrsAuthStubCall: Boolean = false): Unit = {
     val responseHeaders = Map("WWW-Authenticate" -> "MDTP detail=\"InvalidBearerToken\"")
 
     stubPostWithRequestAndResponseHeaders(
       url = postAuthoriseUrl,
-      requestBody = enrolledIndividualRequest,
+      requestBody = enrolledIndividualRequest(isNrsAuthStubCall),
       status = Status.UNAUTHORIZED,
       responseHeaders = responseHeaders
     )
   }
 
-  override def stubBearerTokenExpired(): Unit = {
+  override def stubBearerTokenExpired(isNrsAuthStubCall: Boolean = false): Unit = {
     val responseHeaders = Map("WWW-Authenticate" -> "MDTP detail=\"BearerTokenExpired\"")
 
     stubPostWithRequestAndResponseHeaders(
       url = postAuthoriseUrl,
-      requestBody = enrolledIndividualRequest,
+      requestBody = enrolledIndividualRequest(isNrsAuthStubCall),
       status = Status.UNAUTHORIZED,
       responseHeaders = responseHeaders
     )

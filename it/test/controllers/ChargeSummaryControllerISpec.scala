@@ -38,6 +38,8 @@ import java.time.LocalDate
 
 class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
 
+  val yearOfMigration: String = "2018"
+
   def testUser(mtdUserRole: MTDUserRole): MtdItUser[_] = {
     getTestUser(mtdUserRole, multipleBusinessesAndPropertyResponse)
   }
@@ -61,10 +63,13 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
                 "Charge History feature is disabled" in {
                   stubAuthorised(mtdUserRole)
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, multipleBusinessesAndPropertyResponse)
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino)(OK, testValidFinancialDetailsModelJson(10.34, 1.2,
-                    dunningLock = twoDunningLocks, interestLocks = twoInterestLocks))
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYearTyped.endYear,
+                    testValidFinancialDetailsModelJson(10.34, 1.2,
+                      dunningLock = twoDunningLocks, interestLocks = twoInterestLocks))
+                  FinancialDetailsStub.stubGetFinancialsByDocumentId(testNino, "1040000124")(OK,
+                    testValidFinancialDetailsModelWithPaymentAllocationJson(10.34, 1.2))
                   FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(OK, testChargeHistoryJson(testNino, "ABCD1234", 2500))
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   val result = buildGETMTDClient(path + "?id=1040000124", additionalCookies).futureValue
 
@@ -76,7 +81,8 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
                   AuditStub.verifyAuditEvent(ChargeSummaryAudit(
                     testUser(mtdUserRole),
                     docDetail(PoaOneDebit),
-                    paymentBreakdown = List(financialDetailModelPartial(chargeType = ITSA_ENGLAND_AND_NI, originalAmount = 10.34, dunningLock = Some("Stand over order"), interestLock = Some("Breathing Space Moratorium Act"))),
+                    paymentBreakdown = List(financialDetailModelPartial(chargeType = ITSA_ENGLAND_AND_NI,
+                      originalAmount = 10.34, dunningLock = Some("Stand over order"), interestLock = Some("Breathing Space Moratorium Act"))),
                     chargeHistories = List.empty,
                     paymentAllocations = List.empty,
                     isLatePaymentCharge = false,
@@ -84,15 +90,20 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
                   )(dateService))
                 }
               }
+
               "includes the importantPaymentBreakdown" when {
                 "Charge History feature is disabled" in {
                   stubAuthorised(mtdUserRole)
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, multipleBusinessesAndPropertyResponse)
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino)(OK, testAuditFinancialDetailsModelJson(123.45, 1.2,
-                    dunningLock = oneDunningLock, interestLocks = twoInterestLocks, accruingInterestAmount = None,
-                    dueDate = dateService.getCurrentDate.plusDays(20).toString))
+
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYearTyped.endYear,
+                    testAuditFinancialDetailsModelJson(123.45, 1.2,
+                      dunningLock = oneDunningLock, interestLocks = twoInterestLocks, accruingInterestAmount = None,
+                      dueDate = dateService.getCurrentDate.plusDays(20).toString))
+
+                  FinancialDetailsStub.stubGetFinancialsByDocumentId(testNino, "1040000123")(OK, testValidFinancialDetailsModelWithPaymentAllocationJson(10.34, 1.2))
                   FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(OK, testChargeHistoryJson(testNino, "ABCD1234", 2500))
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   val res = buildGETMTDClient(path + "?id=1040000123", additionalCookies).futureValue
 
@@ -122,9 +133,10 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
                   val json = testAuditFinancialDetailsModelJson(123.45, 1.2,
                     dunningLock = oneDunningLock, interestLocks = twoInterestLocks, accruingInterestAmount = None, dueDate =
                       dateService.getCurrentDate.plusDays(20).toString)
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino)(OK, json)
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYearTyped.endYear, json)
+                  FinancialDetailsStub.stubGetFinancialsByDocumentId(testNino, "1040000123")(OK, testValidFinancialDetailsModelWithPaymentAllocationJson(10.34, 1.2))
                   FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(OK, testChargeHistoryJson(testNino, "ABCD1234", 2500))
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   val res = buildGETMTDClient(path + "?id=1040000123", additionalCookies).futureValue
 
@@ -155,9 +167,11 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
                 "late payment interest flag is true and chargeHistory FS is enabled" in {
                   stubAuthorised(mtdUserRole, List(ChargeHistory))
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, multipleBusinessesAndPropertyResponse)
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino)(OK, testValidFinancialDetailsModelJsonAccruingInterest(
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYearTyped.endYear, testValidFinancialDetailsModelJsonAccruingInterest(
                     123.45, 1.2, latePaymentInterestAmount = Some(54.32)))
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
+                  FinancialDetailsStub.stubGetFinancialsByDocumentId(testNino, "1040000123")(OK,
+                    testValidFinancialDetailsModelWithPaymentAllocationJson(10.34, 1.2))
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   val res = buildGETMTDClient(path + "?id=1040000123&isInterestCharge=true", additionalCookies).futureValue
 
@@ -185,7 +199,11 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
                   stubAuthorised(mtdUserRole)
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, multipleBusinessesAndPropertyResponse)
                   FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino)(OK, testValidFinancialDetailsModelWithPaymentAllocationJson(10.34, 0.0))
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYearTyped.endYear,
+                    testValidFinancialDetailsModelWithPaymentAllocationJson(10.34, 0.0))
+                  FinancialDetailsStub.stubGetFinancialsByDocumentId(testNino, "1040000123")(OK,
+                    testValidFinancialDetailsModelWithPaymentAllocationJson(10.34, 1.2))
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   val res = buildGETMTDClient(path + "?id=1040000123&isInterestCharge=true", additionalCookies).futureValue
 
@@ -201,34 +219,47 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
 
               "is expected" when {
                 "late payment interest flag is true but there are no payment allocations" in {
+                  val financialDetailsWithInterestAndNoPaymentAllocationsResponse =
+                    Json.obj(
+                      "balanceDetails" -> Json.obj(
+                        "balanceDueWithin30Days" -> 1.00,
+                        "overDueAmount" -> 2.00,
+                        "balanceNotDuein30Days" -> 4.00,
+                        "totalBalance" -> 3.00
+                      ),
+                      "codingDetails" -> Json.arr(),
+                      "documentDetails" -> Json.arr(
+                        Json.obj("taxYear" -> 2018,
+                          "transactionId" -> "1040001234",
+                          "documentDueDate" -> "2019-03-29",
+                          "documentDescription" -> "ITSA- POA 2",
+                          "outstandingAmount" -> 0.0,
+                          "originalAmount" -> 10.34,
+                          "documentDate" -> "2018-03-29",
+                          "interestRate" -> 3.75,
+                          "interestFromDate" -> "2018-03-29",
+                          "interestEndDate" -> "2018-03-29",
+                          "latePaymentInterestAmount" -> 100.0,
+                          "interestOutstandingAmount" -> 100.0,
+                          "statisticalFlag" -> "N"
+                        )),
+                      "financialDetails" -> Json.arr(
+                        Json.obj(
+                          "transactionId" -> "1040001234",
+                          "taxYear" -> "2018",
+                          "mainTransaction" -> "4930",
+                          "chargeReference" -> "chargeRef",
+                          "items" -> Json.arr(Json.obj("dueDate" -> "2019-03-29"))
+                        )
+                      ))
+
                   stubAuthorised(mtdUserRole)
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, multipleBusinessesAndPropertyResponse)
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino)(OK, Json.obj(
-                    "balanceDetails" -> Json.obj("balanceDueWithin30Days" -> 1.00, "overDueAmount" -> 2.00, "balanceNotDuein30Days" -> 4.00, "totalBalance" -> 3.00),
-                    "codingDetails" -> Json.arr(),
-                    "documentDetails" -> Json.arr(
-                      Json.obj("taxYear" -> 2018,
-                        "transactionId" -> "1040001234",
-                        "documentDueDate" -> "2019-03-29",
-                        "documentDescription" -> "ITSA- POA 2",
-                        "outstandingAmount" -> 0.0,
-                        "originalAmount" -> 10.34,
-                        "documentDate" -> "2018-03-29",
-                        "interestFromDate" -> "2018-03-29",
-                        "interestEndDate" -> "2018-03-29",
-                        "accruingInterestAmount" -> 100.0,
-                        "interestOutstandingAmount" -> 80.0
-                      )),
-                    "financialDetails" -> Json.arr(
-                      Json.obj(
-                        "transactionId" -> "1040001234",
-                        "taxYear" -> "2018",
-                        "mainTransaction" -> "4930",
-                        "chargeReference" -> "chargeRef",
-                      )
-                    )))
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYearTyped.endYear, financialDetailsWithInterestAndNoPaymentAllocationsResponse)
+                  FinancialDetailsStub.stubGetFinancialsByDocumentId(testNino, "1040001234")(OK,
+                    financialDetailsWithInterestAndNoPaymentAllocationsResponse)
                   FinancialDetailsStub.stubGetPaymentAllocationResponse(testNino, "", "")(200, Json.obj())
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   val res = buildGETMTDClient(path + "?id=1040001234&isInterestCharge=true", additionalCookies).futureValue
 
@@ -245,33 +276,44 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
 
               "has coding out details" when {
                 "coding out is enabled and a coded out documentDetail id is passed" in {
+                  val financialDetailsCodingOutResponse =
+                    Json.obj(
+                      "balanceDetails" -> Json.obj(
+                        "balanceDueWithin30Days" -> 1.00,
+                        "overDueAmount" -> 2.00,
+                        "balanceNotDuein30Days" -> 4.00,
+                        "totalBalance" -> 3.00
+                      ),
+                      "codingDetails" -> Json.arr(),
+                      "documentDetails" -> Json.arr(
+                        Json.obj("taxYear" -> 2018,
+                          "transactionId" -> "CODINGOUT01",
+                          "documentDescription" -> "TRM New Charge",
+                          "documentText" -> CODING_OUT_ACCEPTED,
+                          "outstandingAmount" -> 2500.00,
+                          "originalAmount" -> 2500.00,
+                          "documentDate" -> "2018-03-29"
+                        )),
+                      "financialDetails" -> Json.arr(
+                        Json.obj(
+                          "transactionId" -> "CODINGOUT01",
+                          "taxYear" -> "2018",
+                          "mainTransaction" -> "4910",
+                          "chargeReference" -> "chargeRef",
+                          "items" -> Json.arr(
+                            Json.obj(
+                              "codedOutStatus" -> "I"
+                            ))
+                        )
+                      ))
+
                   stubAuthorised(mtdUserRole, List(ChargeHistory))
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, multipleBusinessesAndPropertyResponse)
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino)(OK, Json.obj(
-                    "balanceDetails" -> Json.obj("balanceDueWithin30Days" -> 1.00, "overDueAmount" -> 2.00, "balanceNotDuein30Days" -> 4.00, "totalBalance" -> 3.00),
-                    "codingDetails" -> Json.arr(),
-                    "documentDetails" -> Json.arr(
-                      Json.obj("taxYear" -> 2018,
-                        "transactionId" -> "CODINGOUT01",
-                        "documentDescription" -> "TRM New Charge",
-                        "documentText" -> CODING_OUT_ACCEPTED,
-                        "outstandingAmount" -> 2500.00,
-                        "originalAmount" -> 2500.00,
-                        "documentDate" -> "2018-03-29"
-                      )),
-                    "financialDetails" -> Json.arr(
-                      Json.obj(
-                        "transactionId" -> "CODINGOUT01",
-                        "taxYear" -> "2018",
-                        "mainTransaction" -> "4910",
-                        "chargeReference" -> "chargeRef",
-                        "items" -> Json.arr(
-                          Json.obj(
-                            "codedOutStatus" -> "I"
-                          ))
-                      )
-                    )))
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
+                  FinancialDetailsStub.stubChargeHistoryResponse(testNino, "chargeRef")(OK,
+                    testChargeHistoryJson(testNino, "CODINGOUT01", 2500))
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYearTyped.endYear, financialDetailsCodingOutResponse)
+                  FinancialDetailsStub.stubGetFinancialsByDocumentId(testNino, "CODINGOUT01")(OK, financialDetailsCodingOutResponse)
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   val res = buildGETMTDClient(path + "?id=CODINGOUT01", additionalCookies).futureValue
 
@@ -287,14 +329,16 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
 
               "has payments you make" when {
                 "the charge is not a Review & Reconcile or POA charge" in {
+
                   stubAuthorised(mtdUserRole)
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, multipleBusinessesAndPropertyResponse)
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino)(OK, testValidFinancialDetailsModelJson(10.34, 1.2,
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYearTyped.endYear, testValidFinancialDetailsModelJson(10.34, 1.2,
                     dunningLock = twoDunningLocks, interestLocks = twoInterestLocks))
-                  FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(OK, testChargeHistoryJson(testNino, "ABCD1234", 2500))
+                  FinancialDetailsStub.stubGetFinancialsByDocumentId(testNino, "1040000123")(OK, testValidFinancialDetailsModelJson(10.34, 1.2,
+                    dunningLock = twoDunningLocks, interestLocks = twoInterestLocks))
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   Given("the ChargeHistory feature switch is disabled")
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
 
                   val res = buildGETMTDClient(path + "?id=1040000123", additionalCookies).futureValue
 
@@ -312,7 +356,8 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
                 s"ChargeHistory FS is enabled and the charge history details API responds with a $NOT_FOUND" in {
                   stubAuthorised(mtdUserRole, List(ChargeHistory))
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, multipleBusinessesAndPropertyResponse)
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino)(OK, testValidFinancialDetailsModelJson(10.34, 1.2))
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYearTyped.endYear, testValidFinancialDetailsModelJson(10.34, 1.2))
+                  FinancialDetailsStub.stubGetFinancialsByDocumentId(testNino, "1040000123")(OK, testValidFinancialDetailsModelJson(10.34, 1.2))
                   FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(NOT_FOUND, Json.parse(
                     """
                       |{
@@ -320,7 +365,7 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
                       |   "reason": "The remote endpoint has indicated that no match found for the reference provided."
                       |}
                       |""".stripMargin))
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   val result = buildGETMTDClient(path + "?id=1040000123", additionalCookies).futureValue
 
@@ -332,7 +377,8 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
                 s"ChargeHistory FS is enabled and the charge history details API responds with a $FORBIDDEN" in {
                   stubAuthorised(mtdUserRole, List(ChargeHistory))
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, multipleBusinessesAndPropertyResponse)
-                  FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino)(OK, testValidFinancialDetailsModelJson(10.34, 1.2))
+                  FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYearTyped.endYear, testValidFinancialDetailsModelJson(10.34, 1.2))
+                  FinancialDetailsStub.stubGetFinancialsByDocumentId(testNino, "1040000123")(OK, testValidFinancialDetailsModelJson(10.34, 1.2))
                   FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(FORBIDDEN, Json.parse(
                     """
                       |{
@@ -340,7 +386,7 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
                       |   "reason": "The remote endpoint has indicated that request could not be processed."
                       |}
                       |""".stripMargin))
-                  YearOfMigrationStub.stubGetYearOfMigration("2018")
+                  YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                   val result = buildGETMTDClient(path + "?id=1040000123", additionalCookies).futureValue
 
@@ -354,9 +400,16 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
               "has an UNPAID MFADebit" in {
                 stubAuthorised(mtdUserRole, List(ChargeHistory))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, multipleBusinessesAndPropertyResponse)
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino)(OK, financialDetailsUnpaidMFA)
-                FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(OK, testChargeHistoryJson(testNino, "ABCD1234", 2500))
-                YearOfMigrationStub.stubGetYearOfMigration("2018")
+                FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYearTyped.endYear, financialDetailsUnpaidMFA)
+                FinancialDetailsStub.stubGetFinancialsByDocumentId(testNino, "1040000123")(OK, financialDetailsUnpaidMFA)
+                FinancialDetailsStub.stubChargeHistoryResponse(testNino, "chargeRef")(NOT_FOUND, Json.parse(
+                  """
+                    |{
+                    |   "code": "NOT_FOUND",
+                    |   "reason": "The remote endpoint has indicated that request could not be found"
+                    |}
+                    |""".stripMargin))
+                YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                 val res = buildGETMTDClient(path + "?id=1040000123", additionalCookies).futureValue
 
@@ -389,9 +442,16 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
               "has a PAID MFADebit" in {
                 stubAuthorised(mtdUserRole, List(ChargeHistory))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, multipleBusinessesAndPropertyResponse)
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino)(OK, financialDetailsPaidMFA)
-                FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(OK, testChargeHistoryJson(testNino, "ABCD1234", 2500))
-                YearOfMigrationStub.stubGetYearOfMigration("2018")
+                FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYearTyped.endYear, financialDetailsPaidMFA)
+                FinancialDetailsStub.stubGetFinancialsByDocumentId(testNino, "1")(OK, financialDetailsPaidMFA)
+                FinancialDetailsStub.stubChargeHistoryResponse(testNino, "chargeRef")(NOT_FOUND, Json.parse(
+                  """
+                    |{
+                    |   "code": "NOT_FOUND",
+                    |   "reason": "The remote endpoint has indicated that request could not be found"
+                    |}
+                    |""".stripMargin))
+                YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                 val res = buildGETMTDClient(path + "?id=1", additionalCookies).futureValue
 
@@ -424,11 +484,12 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
                 ))
               }
             }
+
             "return a technical difficulties page to the user" when {
               "ChargeHistory FS is enabled and the charge history details API responded with an error" in {
                 stubAuthorised(mtdUserRole, List(ChargeHistory))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, multipleBusinessesAndPropertyResponse)
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino)(OK, testValidFinancialDetailsModelJson(10.34, 1.2))
+                FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYearTyped.endYear, testValidFinancialDetailsModelJson(10.34, 1.2))
                 FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(INTERNAL_SERVER_ERROR, Json.parse(
                   """
                     |{
@@ -436,7 +497,7 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
                     |   "reason": "DES is currently experiencing problems that require live service intervention."
                     |}
                     |""".stripMargin))
-                YearOfMigrationStub.stubGetYearOfMigration("2018")
+                YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                 val result = buildGETMTDClient(path + "?id=1040000123", additionalCookies).futureValue
 
@@ -449,8 +510,9 @@ class ChargeSummaryControllerISpec extends ChargeSummaryISpecHelper {
               "When Original Amount value is missing from financial details / document details" in {
                 stubAuthorised(mtdUserRole, List(ChargeHistory))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK, multipleBusinessesAndPropertyResponse)
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino)(OK, testFinancialDetailsModelWithMissingOriginalAmountJson())
-                YearOfMigrationStub.stubGetYearOfMigration("2018")
+                FinancialDetailsStub.stubFinancialDetailsForYears(testTaxYearTyped.endYear,
+                  testFinancialDetailsModelWithMissingOriginalAmountJson())
+                YearOfMigrationStub.stubGetYearOfMigration(yearOfMigration)
 
                 val result = buildGETMTDClient(path + "?id=1040000123", additionalCookies).futureValue
 

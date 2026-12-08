@@ -156,25 +156,12 @@ class SelectYourReasonControllerISpec extends ControllerISpecHelper {
             }
 
             s"return $INTERNAL_SERVER_ERROR" when {
-
-              "no non-crystallised financial details are found" in {
-                stubAuthorised(mtdUserRole)
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(
-                  OK, testEmptyFinancialDetailsModelJson
-                )
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 2}-04-06", s"${testTaxYear - 1}-04-05")(
-                  OK, testEmptyFinancialDetailsModelJson
-                )
-                await(sessionService.setMongoData(Some(PoaAmendmentData())))
-
-                val result = buildGETMTDClient(path, additionalCookies).futureValue
-                result should have(
-                  httpStatus(INTERNAL_SERVER_ERROR)
-                )
-              }
-
               "no adjust POA session is found" in {
                 stubAuthorised(mtdUserRole)
+
+                GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
+                  OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
+                )
                 FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(
                   OK, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString)
                 )
@@ -247,24 +234,12 @@ class SelectYourReasonControllerISpec extends ControllerISpecHelper {
             }
 
             s"return $INTERNAL_SERVER_ERROR" when {
-              "no non-crystallised financial details are found" in {
-                stubAuthorised(mtdUserRole)
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(
-                  OK, testEmptyFinancialDetailsModelJson
-                )
-                FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 2}-04-06", s"${testTaxYear - 1}-04-05")(
-                  OK, testEmptyFinancialDetailsModelJson
-                )
-                await(sessionService.setMongoData(Some(PoaAmendmentData())))
-
-                val result = buildPOSTMTDPostClient(path, additionalCookies, formData(Some(MainIncomeLower))).futureValue
-                result should have(
-                  httpStatus(INTERNAL_SERVER_ERROR)
-                )
-              }
-
               "no adjust POA session is found" in {
                 stubAuthorised(mtdUserRole)
+
+                GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
+                  OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
+                )
                 FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(
                   OK, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString)
                 )

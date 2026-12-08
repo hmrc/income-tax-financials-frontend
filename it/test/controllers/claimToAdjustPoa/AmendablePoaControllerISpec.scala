@@ -25,9 +25,10 @@ import helpers.FinancialDetailsStub
 import models.claimToAdjustPoa.{OtherIncomeLower, PoaAmendmentData}
 import services.PaymentOnAccountSessionService
 import testConstants.FinancialDetailsIntegrationTestConstants.*
-import play.api.http.Status.{INTERNAL_SERVER_ERROR, OK}
+import play.api.http.Status.*
 import play.api.test.Helpers.{await, defaultAwaitTimeout}
 import helpers.GetInsourceDetailsStub
+import play.api.libs.json.*
 
 class AmendablePoaControllerISpec extends ControllerISpecHelper {
 
@@ -38,6 +39,15 @@ class AmendablePoaControllerISpec extends ControllerISpecHelper {
     val pathStart = if(mtdUserRole == MTDIndividual) "" else "/agents"
     pathStart + "/adjust-poa/start"
   }
+
+  val chargeHistoryNotFoundJson: JsValue = Json.parse(
+    s"""
+       |{
+       |  "code": "NOT_FOUND",
+       |  "reason": "No charge history found for document ID: ABCD1234"
+       |}
+       |""".stripMargin
+  )
 
   mtdAllRoles.foreach { mtdUserRole =>
     val path = getPath(mtdUserRole)
@@ -60,6 +70,9 @@ class AmendablePoaControllerISpec extends ControllerISpecHelper {
                 FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 2}-04-06", s"${testTaxYear - 1}-04-05")(
                   OK, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString, poaRelevantAmount = Some(2000))
                 )
+
+                FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(NOT_FOUND, chargeHistoryNotFoundJson)
+
                 val result = buildGETMTDClient(path, additionalCookies).futureValue
                 result should have(
                   httpStatus(OK)
@@ -78,6 +91,9 @@ class AmendablePoaControllerISpec extends ControllerISpecHelper {
                 FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 2}-04-06", s"${testTaxYear - 1}-04-05")(
                   OK, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString, poaRelevantAmount = Some(2000))
                 )
+
+                FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(NOT_FOUND, chargeHistoryNotFoundJson)
+
                 await(sessionService.setMongoData(Some(PoaAmendmentData(
                   poaAdjustmentReason = Some(OtherIncomeLower),
                   newPoaAmount = Some(BigDecimal(3333))
@@ -103,6 +119,9 @@ class AmendablePoaControllerISpec extends ControllerISpecHelper {
                 FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 2}-04-06", s"${testTaxYear - 1}-04-05")(
                   OK, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString, poaRelevantAmount = Some(2000))
                 )
+
+                FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(OK, testChargeHistoryJson("ABCD1234", "chargeRef", 2000))
+
                 await(sessionService.setMongoData(Some(PoaAmendmentData(
                   poaAdjustmentReason = Some(OtherIncomeLower),
                   newPoaAmount = Some(BigDecimal(1111)),
@@ -118,15 +137,21 @@ class AmendablePoaControllerISpec extends ControllerISpecHelper {
             }
 
             s"return $INTERNAL_SERVER_ERROR" when {
-              "no non-crystallised financial details are found" in {
+              "non-crystallised financial details are found but charge history returned an error response" in {
                 stubAuthorised(mtdUserRole)
 
+                GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
+                  OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
+                )
+
                 FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 1}-04-06", s"$testTaxYear-04-05")(
-                  OK, testEmptyFinancialDetailsModelJson
+                  OK, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString, poaRelevantAmount = Some(2000))
                 )
                 FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 2}-04-06", s"${testTaxYear - 1}-04-05")(
-                  OK, testEmptyFinancialDetailsModelJson
+                  OK, testValidFinancialDetailsModelJson(2000, 2000, (testTaxYear - 1).toString, testDate.toString, poaRelevantAmount = Some(2000))
                 )
+
+                FinancialDetailsStub.stubChargeHistoryResponse(testNino, "ABCD1234")(INTERNAL_SERVER_ERROR, Json.obj())
 
                 val result = buildGETMTDClient(path, additionalCookies).futureValue
 

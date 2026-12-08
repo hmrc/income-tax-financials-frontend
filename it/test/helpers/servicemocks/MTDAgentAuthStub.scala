@@ -25,8 +25,8 @@ import uk.gov.hmrc.auth.core.{AffinityGroup, Enrolment}
 
 object MTDAgentAuthStub extends MTDAuthStub {
 
-  def stubAuthorisedAndMTDEnrolled(isSupportingAgent: Boolean): Unit = {
-    stubAuthorisedWithAgentEnrolment()
+  def stubAuthorisedAndMTDEnrolled(isSupportingAgent: Boolean, isNrsAuthStubCall: Boolean = false): Unit = {
+    stubAuthorisedWithAgentEnrolment(isNrsAuthStubCall = isNrsAuthStubCall)
     if(isSupportingAgent) {
       stubMissingDelegatedEnrolment(false)
     }
@@ -39,32 +39,32 @@ object MTDAgentAuthStub extends MTDAuthStub {
     stubMissingDelegatedEnrolment(true)
   }
 
-  override def stubUnauthorised(): Unit = {
+  override def stubUnauthorised(isNrsAuthStubCall: Boolean = false): Unit = {
     val responseHeaders = Map("WWW-Authenticate" -> "MDTP detail=\"InvalidBearerToken\"")
 
     stubPostWithRequestAndResponseHeaders(
       url = postAuthoriseUrl,
-      requestBody = isAgentWithAgentEnrolmentPredicateRequest,
+      requestBody = isAgentWithAgentEnrolmentPredicateRequest(isNrsAuthStubCall = isNrsAuthStubCall),
       status = Status.UNAUTHORIZED,
       responseHeaders = responseHeaders
     )
   }
 
-  override def stubBearerTokenExpired(): Unit = {
+  override def stubBearerTokenExpired(isNrsAuthStubCall: Boolean = false): Unit = {
     val responseHeaders = Map("WWW-Authenticate" -> "MDTP detail=\"BearerTokenExpired\"")
 
     stubPostWithRequestAndResponseHeaders(
       url = postAuthoriseUrl,
-      requestBody = isAgentWithAgentEnrolmentPredicateRequest,
+      requestBody = isAgentWithAgentEnrolmentPredicateRequest(isNrsAuthStubCall = isNrsAuthStubCall),
       status = Status.UNAUTHORIZED,
       responseHeaders = responseHeaders
     )
   }
 
-  def stubAuthorisedWithAgentEnrolment(): Unit = {
+  def stubAuthorisedWithAgentEnrolment(isNrsAuthStubCall: Boolean = false): Unit = {
     stubPostWithRequest(
       url = postAuthoriseUrl,
-      requestBody = isAgentWithAgentEnrolmentPredicateRequest,
+      requestBody = isAgentWithAgentEnrolmentPredicateRequest(isNrsAuthStubCall = isNrsAuthStubCall),
       status = Status.OK,
       responseBody = agentSuccessResponse
     )
@@ -79,10 +79,10 @@ object MTDAgentAuthStub extends MTDAuthStub {
     )
   }
 
-  def stubNotAnAgent(): Unit = {
+  def stubNotAnAgent(isNrsAuthStubCall: Boolean = false): Unit = {
     stubPostWithRequest(
       url = postAuthoriseUrl,
-      requestBody = isAgentWithAgentEnrolmentPredicateRequest,
+      requestBody = isAgentWithAgentEnrolmentPredicateRequest(isNrsAuthStubCall = isNrsAuthStubCall),
       status = Status.OK,
       responseBody = mtdNotAgentSuccessResponse()
     )
@@ -95,13 +95,13 @@ object MTDAgentAuthStub extends MTDAuthStub {
     responseBody = noAgentEnrolmentSuccessResponse
   )
 
-  def stubNoAgentEnrolmentError(): Unit = {
+  def stubNoAgentEnrolmentError(isNrsAuthStubCall: Boolean = false): Unit = {
     val responseHeaders = Map("WWW-Authenticate" -> "MDTP detail=\"InsufficientEnrolments\"",
       "Failing-Enrolment" -> "no arn enrolment")
 
     stubPostWithRequestAndResponseHeaders(
       url = postAuthoriseUrl,
-      requestBody = isAgentWithAgentEnrolmentPredicateRequest,
+      requestBody = isAgentWithAgentEnrolmentPredicateRequest(isNrsAuthStubCall = isNrsAuthStubCall),
       status = Status.UNAUTHORIZED,
       responseHeaders = responseHeaders
     )
@@ -121,13 +121,14 @@ object MTDAgentAuthStub extends MTDAuthStub {
 
   def stubAuthorisedWhenNoChecks(): Unit = stubNoAgentEnrolmentRequiredSuccess()
 
-  lazy val isAgentWithAgentEnrolmentPredicateRequest = {
+   def isAgentWithAgentEnrolmentPredicateRequest(isNrsAuthStubCall: Boolean = false) = {
     lazy val isNotAgentPredicate = AffinityGroup.Individual or AffinityGroup.Organisation
     lazy val isAgentPredicate = Enrolment("HMRC-AS-AGENT") and AffinityGroup.Agent
     val predicateJson = Json.arr((isAgentPredicate or isNotAgentPredicate).toJson)
+     val nrsRetrievalsJson = if (isNrsAuthStubCall) nrsRetrivalsJson else retrivalsJson
     Json.obj(
       "authorise" -> predicateJson,
-      "retrieve" -> retrivalsJson
+      "retrieve" -> nrsRetrievalsJson
     )
   }
 
