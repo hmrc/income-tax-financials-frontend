@@ -149,6 +149,7 @@ class ChargeSummaryViewSpec extends ViewSpec with FeatureSwitching with ChargeCo
     val typePOA1 = "SA Payment on Account 1"
     val typePOA2 = "SA Payment on Account 2"
     val typeBalCharge = "SA Balancing Charge"
+    val typeITSAOverRepayment = "ITSA Over-repayment"
     val taxYearHeading: String = messages("taxYears.table.taxYear.heading")
     val balancingCharge: String = messages("chargeSummary.balancingCharge.text")
     val paymentBreakdownNic2: String = messages("chargeSummary.paymentBreakdown.nic2")
@@ -320,6 +321,12 @@ class ChargeSummaryViewSpec extends ViewSpec with FeatureSwitching with ChargeCo
       "It’s calculated at the Bank of England base rate (opens in new tab) plus 2.5%."
     val itsaOverRepaymentLpiLink = "https://www.bankofengland.co.uk/monetary-policy/the-interest-rate-bank-rate"
     val itsaOverRepaymentLpiDescriptionText = "Late payment interest on a refund to pay back created"
+    val overRepaymentAllocatedItsa = "Payment allocated to income Tax for refund to pay back"
+    val overRepaymentAllocatedNic2 = "Payment allocated to class 2 National Insurance for refund to pay back"
+    val overRepaymentAllocatedVoluntaryNic2 = "Payment allocated to voluntary Class 2 National Insurance for refund to pay back"
+    val overRepaymentAllocatedNic4 = "Payment allocated to class 4 National Insurance for refund to pay back"
+    val overRepaymentAllocatedSL = "Payment allocated to student Loans for refund to pay back"
+    val overRepaymentAllocatedCGT = "Payment allocated to capital Gains Tax for refund to pay back"
   }
 
   val amendedChargeHistoryModel: ChargeHistoryModel = ChargeHistoryModel("", "", fixedDate, "", 1500,
@@ -1570,6 +1577,16 @@ class ChargeSummaryViewSpec extends ViewSpec with FeatureSwitching with ChargeCo
     }
 
     "charge is an ITSAOverRepayment" should {
+
+      val overRepaymentAllocations = List(
+        paymentsForCharge(typeITSAOverRepayment, ITSA_ENGLAND_AND_NI, "2023-10-03", 500.00, Some("123456789012"), Some("PAYID01")),
+        paymentsForCharge(typeITSAOverRepayment, NIC2_GB, "2023-10-03", 600.00, Some("123456789012"), Some("PAYID01")),
+        paymentsForCharge(typeITSAOverRepayment, VOLUNTARY_NIC2_GB, "2023-10-03", 700.00, Some("123456789012"), Some("PAYID01")),
+        paymentsForCharge(typeITSAOverRepayment, NIC4_GB, "2023-10-03", 250.00, Some("123456789012"), Some("PAYID01")),
+        paymentsForCharge(typeITSAOverRepayment, SL, "2023-10-03", 100.00, Some("123456789012"), Some("PAYID01")),
+        paymentsForCharge(typeITSAOverRepayment, CGT, "2023-10-03", 400.00, Some("123456789012"), Some("PAYID01"))
+      )
+
       "display the correct content" in new TestSetupv2(chargeItem = chargeItemModel(transactionType = ITSAOverRepayment)) {
         document.getElementsByClass("govuk-heading-xl").text() shouldBe itsaOverRepaymentHeading
         document.getElementById("itsa-over-repayment-p1").text() shouldBe itsaOverRepaymentParagraph1
@@ -1584,6 +1601,16 @@ class ChargeSummaryViewSpec extends ViewSpec with FeatureSwitching with ChargeCo
         document.getElementById("itsaOverRepaymentLPI.p2").text() shouldBe itsaOverRepaymentLpiParagraph2
         document.getElementById("itsaOverRepaymentLPI.p2").link.attr("href") shouldBe itsaOverRepaymentLpiLink
         document.select("#payment-history-table > tbody > tr > td:nth-child(2)").text() shouldBe itsaOverRepaymentLpiDescriptionText
+      }
+
+      "display the correct allocations in the 'History of this charge' table when payments have been allocated" in new TestSetupv2(chargeItem = chargeItemModel(
+        transactionType = ITSAOverRepayment, accruingInterestAmount = None, originalAmount = 0), paymentAllocations = overRepaymentAllocations) {
+        document.select("#payment-history-table > tbody > tr:nth-child(2) > td:nth-child(2) > a").text() shouldBe overRepaymentAllocatedItsa
+        document.select("#payment-history-table > tbody > tr:nth-child(3) > td:nth-child(2) > a").text() shouldBe overRepaymentAllocatedNic2
+        document.select("#payment-history-table > tbody > tr:nth-child(4) > td:nth-child(2) > a").text() shouldBe overRepaymentAllocatedVoluntaryNic2
+        document.select("#payment-history-table > tbody > tr:nth-child(5) > td:nth-child(2) > a").text() shouldBe overRepaymentAllocatedNic4
+        document.select("#payment-history-table > tbody > tr:nth-child(6) > td:nth-child(2) > a").text() shouldBe overRepaymentAllocatedSL
+        document.select("#payment-history-table > tbody > tr:nth-child(7) > td:nth-child(2) > a").text() shouldBe overRepaymentAllocatedCGT
       }
     }
 

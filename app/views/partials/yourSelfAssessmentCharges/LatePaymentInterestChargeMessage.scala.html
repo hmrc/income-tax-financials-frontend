@@ -32,7 +32,9 @@
 @allocationLinkHTML(link: String, linkText: String) = {
     <a class="govuk-link" href="@link">
         @linkText
-        <span class="govuk-visually-hidden"> @viewModel.taxYearToCodingOut</span>
+        @if(viewModel.chargeItem.transactionType == MfaDebitCharge) {
+            <span class="govuk-visually-hidden"> @viewModel.taxYearToCodingOut</span>
+        }
     </a>
 }
 
