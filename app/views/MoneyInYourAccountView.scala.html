@@ -87,16 +87,9 @@
 		@p(id = Some("stand-over-charges-p1")) { @messages("money-in-your-account.stand-over-charges.p1") }
 		@p(id = Some("stand-over-charges-p2")) { @messages("money-in-your-account.stand-over-charges.p2") }
 		@p(id = Some("stand-over-charges-p3")) { @messages("money-in-your-account.stand-over-charges.p3") }
-		@p(id = Some("what-you-owe-p")) {
-			@messages("chargeSummary.whatYouOwe.textOne")
-			@if(user.isAgent) {
-				@link(whatYouOweUrl, messageKey = "chargeSummary.whatYouOwe.linkText-agent", id = Some("what-you-owe-link"))
-				@messages("chargeSummary.whatYouOwe.textTwo-agent")
-			} else {
-				@link(whatYouOweUrl, messageKey = "chargeSummary.whatYouOwe.linkText", id = Some("what-you-owe-link"))
-				@messages("chargeSummary.whatYouOwe.textTwo")
-			}
-		}
+	} else {
+		@h2(msg = messages("money-in-your-account.allocating-credit.h2"), optId = Some("allocating-credit-heading"))
+		@p(id = Some("allocating-credit-p1")) { @messages("money-in-your-account.allocating-credit.p1") }
 	}
 }
 
