@@ -2577,6 +2577,9 @@ money-in-your-account.stand-over-charges.p1                             = Caiff 
 money-in-your-account.stand-over-charges.p2                             = Gallwch adael yr arian yn eich cyfrif i dalu treth sy’n ddyledus yn nes ymlaen.
 money-in-your-account.stand-over-charges.p3                             = Caiff ei ddefnyddio i dalu treth pan fydd yn ddyledus, gan gynnwys unrhyw dreth sydd wedi’i gohirio unwaith na fydd wedi’i gohirio mwyach. Caiff treth sy’n hwyr, ac sy’n denu llog, ei thalu yn gyntaf.
 
+money-in-your-account.allocating-credit.h2                              = Neilltuo credyd i daliadau sy’n ddyledus yn fuan
+money-in-your-account.allocating-credit.p1                              = Caiff yr arian yn eich cyfrif ei neilltuo ar gyfer taliadau sy’n dod yn ddyledus cyn pen 30 diwrnod. Defnyddir yr arian hwn i dalu’r taliadau pan fyddant yn dod yn ddyledus. Bydd unrhyw daliadau hwyr â llog yn cael eu talu yn gyntaf.
+
 money-in-your-account.where-from.table-caption                          = O ble y daeth yr arian
 money-in-your-account.where-from.table-header.amount                    = Swm
 money-in-your-account.where-from.table-header.tax-year                  = Blwyddyn dreth

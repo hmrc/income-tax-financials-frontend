@@ -120,7 +120,7 @@ object MoneyInYourAccountViewModel {
           orderByDescendingTaxYear andThen
           orderCreditsFirstRepaymentsSecond).apply(model.transactions).flatMap(CreditRow.fromTransaction),
       checkRefundStatusLink = refundsUrl,
-      dunningLock = model.dunningLockExists
+      dunningLock = model.hasDunningLock
     )
   }
 

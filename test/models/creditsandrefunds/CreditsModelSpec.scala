@@ -192,14 +192,38 @@ class CreditsModelSpec extends UnitSpec {
             transactionId = "POAONE01",
             dunningLock = true))
 
-      creditsModel.dunningLockExists shouldBe true
+      creditsModel.hasDunningLock shouldBe true
     }
     "return false when dunning lock doesn't exist on any transaction" in {
       val creditsModel = CreditsModel(availableCreditForRepayment, allocatedCreditForFutureCharges,
         unallocatedCredit, totalCredit, Some(firstPendingAmountRequested), Some(secondPendingAmountRequested),
         allCreditsObj.transactions.map(_.copy(dunningLock = false)))
 
-      creditsModel.dunningLockExists shouldBe false
+      creditsModel.hasDunningLock shouldBe false
+    }
+    "return true when the backend-supplied dunningLockExists flag is true, even if no transaction has a dunning lock" in {
+      val creditsModel = CreditsModel(availableCreditForRepayment, allocatedCreditForFutureCharges,
+        unallocatedCredit, totalCredit, Some(firstPendingAmountRequested), Some(secondPendingAmountRequested),
+        allCreditsObj.transactions.map(_.copy(dunningLock = false)),
+        dunningLockExists = Some(true))
+
+      creditsModel.hasDunningLock shouldBe true
+    }
+    "return false when the backend-supplied dunningLockExists flag is false, even if a transaction has a dunning lock" in {
+      val creditsModel = CreditsModel(availableCreditForRepayment, allocatedCreditForFutureCharges,
+        unallocatedCredit, totalCredit, Some(firstPendingAmountRequested), Some(secondPendingAmountRequested),
+        allCreditsObj.transactions :+
+          Transaction(transactionType = PoaOneReconciliationCredit,
+            amount = 5,
+            taxYear = None,
+            dueDate = None,
+            effectiveDateOfPayment = None,
+            documentDate = None,
+            transactionId = "POAONE01",
+            dunningLock = true),
+        dunningLockExists = Some(false))
+
+      creditsModel.hasDunningLock shouldBe false
     }
   }
 

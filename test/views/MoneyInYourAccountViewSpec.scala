@@ -254,11 +254,27 @@ class MoneyInYourAccountViewSpec extends TestSupport with FeatureSwitching with 
             document.selectById("stand-over-charges-p2").text() shouldBe "You can leave the money in your account to pay tax due later."
             document.selectById("stand-over-charges-p3").text() shouldBe "It will be used to pay for tax when it becomes due, including any suspended tax once it is no longer suspended. Overdue tax with interest will be paid first."
 
-            if (isAgent) {
-              document.selectById("what-you-owe-p").text() shouldBe "View what your client owes to check if they have any other charges to pay."
-            } else {
-              document.selectById("what-you-owe-p").text() shouldBe "View what you owe to check if you have any other charges to pay."
-            }
+            Option(document.getElementById("what-you-owe-p")) shouldBe None
+          }
+        }
+      }
+      "no stand over charge is present" in {
+        val testModel = ANewCreditAndRefundModel()
+          .withAvailableCredit(5.0)
+          .withTotalCredit(5.0)
+          .get()
+
+        Seq(true, false).foreach { isAgent =>
+          new TestSetup(
+            isAgent = isAgent,
+            creditAndRefundModel = testModel
+          ) {
+            document.selectById("allocating-credit-heading").text() shouldBe "Allocating credit to payments due soon"
+            document.selectById("allocating-credit-p1").text() shouldBe
+              "Money in your account is automatically set aside for charges due within 30 days. It will be used to pay for charges when they become due. Any late charges with interest will be paid first."
+
+            Option(document.getElementById("stand-over-charges-p1")) shouldBe None
+            Option(document.getElementById("what-you-owe-p")) shouldBe None
           }
         }
       }
