@@ -168,31 +168,33 @@
                         ).flatten
                     },
                     if(viewModel.whatYouOweChargesList.isPartialStoodOverCharge) {
+                        val indexOffset = viewModel.whatYouOweChargesList.sortedChargesListWithNoDunningLock.size
                         viewModel.whatYouOweChargesList.sortedChargesListWithDunningLock.filter(_.isPartialStoodOver).zipWithIndex.flatMap { case (charge, index) =>
+                            val adjustedIndex = index + indexOffset
                             Seq(
                                 Some(Seq[IterableOnce[TableRow]](
                                     Some(TableRow(
-                                        attributes = Map("id" -> s"due-charge-due-date-$index"),
+                                        attributes = Map("id" -> s"due-charge-due-date-$adjustedIndex"),
                                         content = HtmlContent(charge.getChargeDueDate.toLongDateShort.toNonBreaking)
                                     )),
                                     Some(TableRow(
-                                        attributes = Map("id" -> s"due-$index"),
-                                        content = HtmlContent(chargeInfo(viewModel.lpp2Url, s"due-$index", charge, index, viewModel.chargeSummaryUrl(charge.taxYear.endYear, charge.transactionId, charge.isOnlyInterest, origin, false), showLabel = false, isPartialFormalCollectable = true))
+                                        attributes = Map("id" -> s"due-$adjustedIndex"),
+                                        content = HtmlContent(chargeInfo(viewModel.lpp2Url, s"due-$adjustedIndex", charge, adjustedIndex, viewModel.chargeSummaryUrl(charge.taxYear.endYear, charge.transactionId, charge.isOnlyInterest, origin, false), showLabel = false, isPartialFormalCollectable = true))
                                     )),
                                     Some(TableRow(
-                                        attributes = Map("id" -> s"due-charge-tax-year-$index"),
-                                        content = HtmlContent(taxYearSummaryLink(charge.taxYear.endYear, index, viewModel.taxYearSummaryUrl))
+                                        attributes = Map("id" -> s"due-charge-tax-year-$adjustedIndex"),
+                                        content = HtmlContent(taxYearSummaryLink(charge.taxYear.endYear, adjustedIndex, viewModel.taxYearSummaryUrl))
                                     )),
                                     Option.when(charge.isAccruingInterest)(
                                         TableRow(
-                                            attributes = Map("id" -> s"accrued-interest-amount-due-$index"),
+                                            attributes = Map("id" -> s"accrued-interest-amount-due-$adjustedIndex"),
                                             content = HtmlContent(charge.accruingInterestAmount.get.toCurrency),
                                             format = if(!viewModel.whatYouOweChargesList.hasInterestAccruingAndNotApplicableFields) Some("numeric") else None
                                         )
                                     ).orElse(
                                         if(viewModel.whatYouOweChargesList.hasChargeWithAccruingInterest) {
                                             Some(TableRow(
-                                                attributes = Map("id" -> s"fallback-$index"),
+                                                attributes = Map("id" -> s"fallback-$adjustedIndex"),
                                                 content = HtmlContent(getMessage("tableRow.na"))))
                                         } else {
                                             None
@@ -200,7 +202,7 @@
 
                                     ),
                                     Some(TableRow(
-                                        attributes = Map("id" -> s"due-charge-amount-due-$index"),
+                                        attributes = Map("id" -> s"due-charge-amount-due-$adjustedIndex"),
                                         content = HtmlContent(charge.collectableAmt.getOrElse(BigDecimal(0)).toCurrency),
                                         format = Some("numeric")
                                     ))
@@ -215,7 +217,7 @@
             ))
 
             @viewModel.totalBalance.map { total =>
-                @totalTableRow(total, viewModel.whatYouOweChargesList.hasChargeWithAccruingInterest)
+                @totalTableRow(total, viewModel.whatYouOweChargesList.hasChargeWithAccruingInterest, "what-you-owe-total-row")
             }
 
         </div>
@@ -335,7 +337,7 @@
             ))
 
             @viewModel.totalBalance.map { total =>
-                @totalTableRow(total, viewModel.whatYouOweChargesList.hasChargeWithAccruingInterest)
+                @totalTableRow(total, viewModel.whatYouOweChargesList.hasChargeWithAccruingInterest, "what-you-owe-total-row")
             }
         </div>
     }
