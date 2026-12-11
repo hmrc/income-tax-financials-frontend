@@ -472,11 +472,13 @@ class ChargeSummaryViewSpec extends ViewSpec with FeatureSwitching with ChargeCo
   val dunningLocksBannerHeading: String = s"${messages("chargeSummary.dunning.locks.informal.standover.banner.note1")} ${messages("chargeSummary.dunning.locks.informal.standover.banner.note2")}"
   val formalDunningLocksBannerHeading: String = s"${messages("chargeSummary.dunning.locks.formal.standover.banner.note1")} ${messages("chargeSummary.dunning.locks.formal.standover.banner.note2")}"
   val itsaEnquiryAmendmentCreditHeading: String = "Credit from HMRC enquiry amendment"
-  val chargeAmountHeading: String = messages("yourSelfAssessmentChargeSummary.stoodOverFullCharge")
+  val stoodOverChargeAmountHeading: String = messages("yourSelfAssessmentChargeSummary.stoodOverFullCharge")
   val firstLatePaymentPenaltyText: String = messages("chargeSummary.chargeHistory.created.firstLatePaymentPenalty.text")
   val firstPaymentOnAccount1Text: String = messages("chargeSummary.chargeHistory.created.firstLatePaymentPenalty.text")
   val chargeSummaryNoDataText: String = messages("chargeSummary.noData")
   val chargeAmountOverDueChargeHeading: String = messages("yourSelfAssessmentChargeSummary.overDueCharge")
+  val chargeAmountCollectedHeading: String = messages("yourSelfAssessmentChargeSummary.amountCollected")
+  val chargeAmountToBeCollectedHeading: String = messages("yourSelfAssessmentChargeSummary.toBeCollected")
   val createdBalancingPaymentText: String = messages("chargeSummary.chargeHistory.created.balancingCharge.text")
 
   def partialInformalCollectableBannerHeading(stoodOverValue: String): String =
@@ -705,6 +707,7 @@ class ChargeSummaryViewSpec extends ViewSpec with FeatureSwitching with ChargeCo
             "Coding Out is Enabled" in new TestSetup(codedOutPoaItem, adjustmentHistory = codedOutEmptyAdjustmentHistory(2500.00)) {
               document.getElementsByClass("govuk-caption-xl").first().text() shouldBe poa1Caption(2018)
               document.select("h1").text() shouldBe chargeSummaryPoa1CodedOutHeading
+              document.getElementById("charge-amount-heading").text().split("£").head.trim shouldBe chargeAmountToBeCollectedHeading
               document.select("#coding-out-notice").text() shouldBe insetPara
               document.select("#coding-out-notice-link").attr("href") shouldBe cancelledPayeTaxCodeInsetLink
               document.select(".govuk-table").size() shouldBe 2
@@ -714,6 +717,7 @@ class ChargeSummaryViewSpec extends ViewSpec with FeatureSwitching with ChargeCo
             "Coding Out is Enabled for BCD" in new TestSetup(codedOutBCDItem, adjustmentHistory = codedOutAdjustmentHistory) {
               document.getElementsByClass("govuk-caption-xl").first().text() shouldBe poa1Caption(2018)
               document.select("h1").text() shouldBe chargeSummaryCodingOutHeading2017To2018
+              document.getElementById("charge-amount-heading").text().split("£").head.trim shouldBe chargeAmountToBeCollectedHeading
               document.select("#coding-out-notice").text() shouldBe insetPara
               document.select("#coding-out-notice-link").attr("href") shouldBe cancelledPayeTaxCodeInsetLink
               document.select(".govuk-table").size() shouldBe 2
@@ -730,6 +734,7 @@ class ChargeSummaryViewSpec extends ViewSpec with FeatureSwitching with ChargeCo
             "Coding Out is Enabled" in new TestSetup(codedOutPoaItem, adjustmentHistory = codedOutEmptyAdjustmentHistory(2500.00)) {
               document.getElementsByClass("govuk-caption-xl").first().text() shouldBe poa1Caption(2018)
               document.select("h1").text() shouldBe chargeSummaryPoa1CodedOutHeading
+              document.getElementById("charge-amount-heading").text().split("£").head.trim shouldBe chargeAmountCollectedHeading
               document.getElementById("howIsInterestCalculated.p1").text() shouldBe "‘Payments on account’ are two advance payments made towards your next tax bill."
               document.getElementById("howIsInterestCalculated.list").child(0).text() shouldBe "Income Tax"
               document.getElementById("howIsInterestCalculated.list").child(1).text() shouldBe "Class 4 National Insurance contributions (opens in new tab)"
@@ -1623,7 +1628,7 @@ class ChargeSummaryViewSpec extends ViewSpec with FeatureSwitching with ChargeCo
         document.select("#govuk-notification-banner-title").size() shouldBe 1
         document.getElementsByClass("govuk-notification-banner__title").first.text() shouldBe dunningLocksBannerTitle
         document.getElementsByClass("govuk-notification-banner__content").first.text() shouldBe dunningLocksBannerHeading
-        document.getElementById("charge-amount-heading").text().split("£").head.trim shouldBe chargeAmountHeading
+        document.getElementById("charge-amount-heading").text().split("£").head.trim shouldBe stoodOverChargeAmountHeading
         document.getElementById("charge-history-heading").text() shouldBe firstPaymentOnAccountHeading
         document.getElementsByClass("govuk-warning-text__text").text() shouldBe warningText
         document.getElementById("charge-history-caption").text() shouldBe "This charge goes towards your 2017 to 2018 tax bill."
@@ -1681,7 +1686,7 @@ class ChargeSummaryViewSpec extends ViewSpec with FeatureSwitching with ChargeCo
         document.select("#govuk-notification-banner-title").size() shouldBe 1
         document.getElementsByClass("govuk-notification-banner__title").first.text() shouldBe dunningLocksBannerTitle
         document.getElementsByClass("govuk-notification-banner__content").first.text() shouldBe dunningLocksBannerHeading
-        document.getElementById("charge-amount-heading").text().split("£").head.trim shouldBe chargeAmountHeading
+        document.getElementById("charge-amount-heading").text().split("£").head.trim shouldBe stoodOverChargeAmountHeading
         document.getElementById("charge-history-heading").text() shouldBe firstPaymentOnAccountHeading
         document.getElementsByClass("govuk-warning-text__text").text() shouldBe warningText
         document.getElementById("charge-history-caption").text() shouldBe "This charge goes towards your 2017 to 2018 tax bill."
@@ -1699,7 +1704,7 @@ class ChargeSummaryViewSpec extends ViewSpec with FeatureSwitching with ChargeCo
         document.select("#govuk-notification-banner-title").size() shouldBe 1
         document.getElementsByClass("govuk-notification-banner__title").first.text() shouldBe dunningLocksBannerTitle
         document.getElementsByClass("govuk-notification-banner__content").first.text() shouldBe dunningLocksBannerHeading
-        document.getElementById("charge-amount-heading").text().split("£").head.trim shouldBe chargeAmountHeading
+        document.getElementById("charge-amount-heading").text().split("£").head.trim shouldBe stoodOverChargeAmountHeading
         document.getElementById("charge-history-heading").text() shouldBe firstPaymentOnAccountHeading
         document.getElementsByClass("govuk-warning-text__text").text() shouldBe warningText
         document.getElementById("charge-history-caption").text() shouldBe "This charge goes towards your 2022 to 2023 tax bill."
@@ -1748,7 +1753,7 @@ class ChargeSummaryViewSpec extends ViewSpec with FeatureSwitching with ChargeCo
         document.select("#govuk-notification-banner-title").size() shouldBe 1
         document.getElementsByClass("govuk-notification-banner__title").first.text() shouldBe dunningLocksBannerTitle
         document.getElementsByClass("govuk-notification-banner__content").first.text() shouldBe formalDunningLocksBannerHeading
-        document.getElementById("charge-amount-heading").text().split("£").head.trim shouldBe chargeAmountHeading
+        document.getElementById("charge-amount-heading").text().split("£").head.trim shouldBe stoodOverChargeAmountHeading
         document.getElementById("charge-history-heading").text() shouldBe firstPaymentOnAccountHeading
         document.doesNotHave("govuk-warning-text__text")
         document.getElementById("charge-history-caption").text() shouldBe "This charge goes towards your 2017 to 2018 tax bill."
@@ -1844,7 +1849,7 @@ class ChargeSummaryViewSpec extends ViewSpec with FeatureSwitching with ChargeCo
               document.select("#govuk-notification-banner-title").size() shouldBe 1
               document.getElementsByClass("govuk-notification-banner__title").first.text() shouldBe dunningLocksBannerTitle
               document.getElementsByClass("govuk-notification-banner__content").first.text() shouldBe partialInformalStoodOverBannerHeading
-              document.getElementById("charge-amount-heading").text().split("£").head.trim shouldBe chargeAmountHeading
+              document.getElementById("charge-amount-heading").text().split("£").head.trim shouldBe stoodOverChargeAmountHeading
               document.getElementById("charge-amount-heading").text().split(" ").filter(_.startsWith("£")).head.trim shouldBe "£3,500.00"
               document.getElementById("charge-history-heading").text() shouldBe firstPaymentOnAccountHeading
               document.doesNotHave("govuk-warning-text__text")
@@ -1875,7 +1880,7 @@ class ChargeSummaryViewSpec extends ViewSpec with FeatureSwitching with ChargeCo
               document.select("#govuk-notification-banner-title").size() shouldBe 1
               document.getElementsByClass("govuk-notification-banner__title").first.text() shouldBe dunningLocksBannerTitle
               document.getElementsByClass("govuk-notification-banner__content").first.text() shouldBe partialFormalStoodOverBannerHeading
-              document.getElementById("charge-amount-heading").text().split("£").head.trim shouldBe chargeAmountHeading
+              document.getElementById("charge-amount-heading").text().split("£").head.trim shouldBe stoodOverChargeAmountHeading
               document.getElementById("charge-amount-heading").text().split(" ").filter(_.startsWith("£")).head.trim shouldBe "£3,500.00"
               document.getElementById("charge-history-heading").text() shouldBe firstPaymentOnAccountHeading
               document.doesNotHave("govuk-warning-text__text")
