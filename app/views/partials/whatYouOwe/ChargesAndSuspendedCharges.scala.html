@@ -217,7 +217,7 @@
             ))
 
             @viewModel.totalBalance.map { total =>
-                @totalTableRow(total, viewModel.whatYouOweChargesList.hasChargeWithAccruingInterest)
+                @totalTableRow(total, viewModel.whatYouOweChargesList.hasChargeWithAccruingInterest, "what-you-owe-total-row")
             }
 
         </div>
@@ -337,7 +337,7 @@
             ))
 
             @viewModel.totalBalance.map { total =>
-                @totalTableRow(total, viewModel.whatYouOweChargesList.hasChargeWithAccruingInterest)
+                @totalTableRow(total, viewModel.whatYouOweChargesList.hasChargeWithAccruingInterest, "what-you-owe-total-row")
             }
         </div>
     }

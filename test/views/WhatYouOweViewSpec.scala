@@ -1572,8 +1572,8 @@ class WhatYouOweViewSpec extends TestSupport with FeatureSwitching with Implicit
         inFormalSuspendedCharges.select("#suspended-due-charge-tax-year-0").text() shouldBe "2022 to 2023 Tax year"
         inFormalSuspendedCharges.select("#suspended-charge-amount-due-0").text() shouldBe "£100.25"
 
-        pageDocument.getElementById("what-you-owe-total-row").select("span").get(0).text() shouldBe messages("whatYouOwe.total-row.label")
-        pageDocument.getElementById("what-you-owe-total-row").select("span").get(1).text() shouldBe "£150.77"
+        pageDocument.getElementById("suspended-charges-total-row").select("span").get(0).text() shouldBe messages("whatYouOwe.total-row.label")
+        pageDocument.getElementById("suspended-charges-total-row").select("span").get(1).text() shouldBe "£150.77"
 
         pageDocument.body().text() should include(messages("whatYouOwe.suspended-charges-informalOnly.p1"))
         pageDocument.body().text() should include(messages("whatYouOwe.suspended-charges-informalOnly.p2"))
@@ -1624,8 +1624,8 @@ class WhatYouOweViewSpec extends TestSupport with FeatureSwitching with Implicit
         whatYouOweStandOverTableSuspended.select("#suspended-due-charge-tax-year-0").text() shouldBe "2022 to 2023 Tax year"
         whatYouOweStandOverTableSuspended.select("#suspended-charge-amount-due-0").text() shouldBe "£100.25"
 
-        pageDocument.getElementById("what-you-owe-total-row").select("span").get(0).text() shouldBe messages("whatYouOwe.total-row.label")
-        pageDocument.getElementById("what-you-owe-total-row").select("span").get(1).text() shouldBe "£150.77"
+        pageDocument.getElementById("suspended-charges-total-row").select("span").get(0).text() shouldBe messages("whatYouOwe.total-row.label")
+        pageDocument.getElementById("suspended-charges-total-row").select("span").get(1).text() shouldBe "£150.77"
       }
 
       "display collectable debt when part of a charge is stood over and the portion of the charge that is under suspension when both 'partial informal and formal stood over charges'" in new TestSetup(
@@ -1678,8 +1678,8 @@ class WhatYouOweViewSpec extends TestSupport with FeatureSwitching with Implicit
         whatYouOweStandOverTableSuspended.select("#suspendedCharge-taxYearSummary-link-1").text() shouldBe "2022 to 2023 Tax year"
         whatYouOweStandOverTableSuspended.select("#suspended-charge-amount-due-1").text() shouldBe "£350.70"
 
-        pageDocument.getElementById("what-you-owe-total-row").select("span").get(0).text() shouldBe messages("whatYouOwe.total-row.label")
-        pageDocument.getElementById("what-you-owe-total-row").select("span").get(1).text() shouldBe "£450.95"
+        pageDocument.getElementById("suspended-charges-total-row").select("span").get(0).text() shouldBe messages("whatYouOwe.total-row.label")
+        pageDocument.getElementById("suspended-charges-total-row").select("span").get(1).text() shouldBe "£450.95"
       }
     }
   }
