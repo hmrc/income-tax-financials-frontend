@@ -51,7 +51,7 @@
     chargesList.zipWithIndex.map{ case (charge: ChargeItem, index: Int) =>
           Seq(
             TableRow(content = Text(charge.dueDate.getOrElse(charge.documentDate).toLongDateShort), classes = "govuk-table__cell no-wrap", attributes = Map("id" -> s"suspended-charge-due-date-$index")),
-            TableRow(content = HtmlContent(chargeInfo(viewModel.lpp2Url, s"suspendedCharge-due-${index}", charge, index, viewModel.chargeSummaryUrl(charge.taxYear.endYear, charge.transactionId, charge.isOnlyInterest, origin, true), showLabel = false)), classes = "govuk-table__cell", attributes = Map("id" -> s"suspendedCharge-due-$index")),
+            TableRow(content = HtmlContent(chargeInfo(viewModel.lpp2Url, s"suspendedCharge-due-$index", charge, index, viewModel.chargeSummaryUrl(charge.taxYear.endYear, charge.transactionId, charge.isOnlyInterest, origin, true), showLabel = false)), classes = "govuk-table__cell", attributes = Map("id" -> s"suspendedCharge-due-$index")),
             TableRow(content = HtmlContent(taxYearSummaryLink(charge.taxYear.endYear, index, viewModel.taxYearSummaryUrl, suspendedCharge = true)), classes = "govuk-table__cell", attributes = Map("id" -> s"suspended-due-charge-tax-year-$index")),
             TableRow(content = Text(charge.totalSoAmt.getOrElse(BigDecimal(0)).toCurrencyString), classes = "govuk-table__cell, govuk-!-text-align-right", attributes = Map("id" -> s"suspended-charge-amount-due-$index"))
           )

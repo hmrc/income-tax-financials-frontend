@@ -68,31 +68,31 @@
     @viewModel.whatYouOweChargesList.sortedChargesListWithDunningLock.zipWithIndex.map { case (charge, index) =>
         @if(isStoodOverEnabled && viewModel.whatYouOweChargesList.isPartialStoodOverCharge) {
             <tr class="govuk-table__row">
-                <td class="govuk-table__cell" id="suspended-charge-due-date-@{index}">
+                <td class="govuk-table__cell" id="suspended-charge-due-date-@index">
                     @charge.getChargeDueDate.toLongDateShort.toNonBreaking
                 </td>
-                <td class="govuk-table__cell" id="suspendedCharge-due-@{index}">
-                    @chargeInfo(viewModel.lpp2Url, s"suspendedCharge-due-${index}", charge, index, viewModel.chargeSummaryUrl(charge.taxYear.endYear, charge.transactionId, charge.isOnlyInterest, origin, true), false)
+                <td class="govuk-table__cell" id="suspendedCharge-due-@index">
+                    @chargeInfo(viewModel.lpp2Url, s"suspendedCharge-due-$index", charge, index, viewModel.chargeSummaryUrl(charge.taxYear.endYear, charge.transactionId, charge.isOnlyInterest, origin, true), false)
                 </td>
-                <td class="govuk-table__cell" id="suspended-due-charge-tax-year-@{index}">
+                <td class="govuk-table__cell" id="suspended-due-charge-tax-year-@index">
                     @taxYearSummaryLink(charge.taxYear.endYear, index, viewModel.taxYearSummaryUrl, suspendedCharge = true)
                 </td>
-                <td class="govuk-table__cell govuk-table__cell--numeric" id="suspended-charge-amount-due-@{index}">
+                <td class="govuk-table__cell govuk-table__cell--numeric" id="suspended-charge-amount-due-@index">
                     @charge.totalSoAmt.getOrElse(BigDecimal(0)).toCurrency
                 </td>
             </tr>
         } else {
             <tr class="govuk-table__row">
-                <td class="govuk-table__cell" id="suspended-charge-due-date-@{index}">
+                <td class="govuk-table__cell" id="suspended-charge-due-date-@index">
                     @charge.getChargeDueDate.toLongDateShort.toNonBreaking
                 </td>
-                <td class="govuk-table__cell" id="suspendedCharge-due-@{index}">
-                    @chargeInfo(viewModel.lpp2Url, s"suspendedCharge-due-${index}", charge, index, viewModel.chargeSummaryUrl(charge.taxYear.endYear, charge.transactionId, charge.isOnlyInterest, origin, false), false)
+                <td class="govuk-table__cell" id="suspendedCharge-due-@index">
+                    @chargeInfo(viewModel.lpp2Url, s"suspendedCharge-due-$index", charge, index, viewModel.chargeSummaryUrl(charge.taxYear.endYear, charge.transactionId, charge.isOnlyInterest, origin, false), false)
                 </td>
-                <td class="govuk-table__cell" id="suspended-due-charge-tax-year-@{index}">
+                <td class="govuk-table__cell" id="suspended-due-charge-tax-year-@index">
                     @taxYearSummaryLink(charge.taxYear.endYear, index, viewModel.taxYearSummaryUrl, suspendedCharge = true)
                 </td>
-                <td class="govuk-table__cell govuk-table__cell--numeric" id="suspended-charge-amount-due-@{index}">
+                <td class="govuk-table__cell govuk-table__cell--numeric" id="suspended-charge-amount-due-@index">
                     @if(isStoodOverEnabled){
                         @charge.totalSoAmt.getOrElse(BigDecimal(0)).toCurrency
                     }else {
