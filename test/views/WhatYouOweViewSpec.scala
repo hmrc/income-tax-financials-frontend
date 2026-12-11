@@ -846,7 +846,7 @@ class WhatYouOweViewSpec extends TestSupport with FeatureSwitching with Implicit
             overduePaymentsTableRow1.select("td").get(2).text() shouldBe taxYearSummaryText((fixedDate.getYear - 1).toString, fixedDate.getYear.toString)
             overduePaymentsTableRow1.select("td").last().text() shouldBe "£34.56"
 
-            pageDocument.getElementById("due-0-late-link").attr("href") shouldBe financialsRoutes.ChargeSummaryController.show(
+            pageDocument.getElementById("suspendedCharge-due-0-late-link").attr("href") shouldBe financialsRoutes.ChargeSummaryController.show(
               fixedDate.getYear, "1040000124", isInterestCharge = true).url
             pageDocument.getElementById("suspendedCharge-taxYearSummary-link-0").attr("href") shouldBe
               appConfig.taxYearSummaryUrl(isAgent = false, fixedDate.getYear)
@@ -1542,20 +1542,20 @@ class WhatYouOweViewSpec extends TestSupport with FeatureSwitching with Implicit
         whatYouOwePaymentsDueTable.select(".govuk-table thead th").get(2).text() shouldBe messages("whatYouOwe.formal.suspended-charges.table.th3")
         whatYouOwePaymentsDueTable.select(".govuk-table thead th").get(3).text() shouldBe messages("whatYouOwe.formal.suspended-charges.table.th4")
 
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(1)").text() shouldBe "19 Jan 2024"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(2)").text() shouldBe "Balancing payment (Pre-Making Tax Digital)"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(3)").text() shouldBe "2021 to 2022"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(4)").text() shouldBe "£123,456.67"
+        whatYouOwePaymentsDueTable.select("#balancing-charge-due-date-0").text() shouldBe "19 Jan 2024"
+        whatYouOwePaymentsDueTable.select("#balancing-charge-type-0").text() shouldBe "Balancing payment (Pre-Making Tax Digital)"
+        whatYouOwePaymentsDueTable.select("#balancing-charge-tax-year-0").text() shouldBe "2021 to 2022"
+        whatYouOwePaymentsDueTable.select("#balancing-charge-amount-due-0").text() shouldBe "£123,456.67"
 
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(2) > td:nth-child(1)").text() shouldBe "3 Feb 2024"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(2) > td:nth-child(2)").text() shouldBe "Second payment on account 1"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(2) > td:nth-child(3)").text() shouldBe "2022 to 2023 Tax year"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(2) > td:nth-child(4)").text() shouldBe "£75.00"
+        whatYouOwePaymentsDueTable.select("#due-charge-due-date-0").text() shouldBe "3 Feb 2024"
+        whatYouOwePaymentsDueTable.select("#due-0-link").text() shouldBe "Second payment on account 1"
+        whatYouOwePaymentsDueTable.select("#taxYearSummary-link-0").text() shouldBe "2022 to 2023 Tax year"
+        whatYouOwePaymentsDueTable.select("#due-charge-amount-due-0").text() shouldBe "£75.00"
 
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(3) > td:nth-child(1)").text() shouldBe "29 Jan 2024"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(3) > td:nth-child(2)").text() shouldBe "First payment on account 1"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(3) > td:nth-child(3)").text() shouldBe "2022 to 2023 Tax year"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(3) > td:nth-child(4)").text() shouldBe "£250.50"
+        whatYouOwePaymentsDueTable.select("#due-charge-due-date-1").text() shouldBe "29 Jan 2024"
+        whatYouOwePaymentsDueTable.select("#due-1-link").text() shouldBe "First payment on account 2"
+        whatYouOwePaymentsDueTable.select("#taxYearSummary-link-1").text() shouldBe "2022 to 2023 Tax year"
+        whatYouOwePaymentsDueTable.select("#due-charge-amount-due-1").text() shouldBe "£250.50"
 
         val inFormalSuspendedCharges: Element = pageDocument.getElementById("informal-suspended-charges")
         inFormalSuspendedCharges.getElementsByTag("h2").text() shouldBe messages("whatYouOwe.suspended-charges")
@@ -1567,10 +1567,10 @@ class WhatYouOweViewSpec extends TestSupport with FeatureSwitching with Implicit
         inFormalSuspendedCharges.select(".govuk-table thead th").get(2).text() shouldBe messages("whatYouOwe.formal.suspended-charges.table.th3")
         inFormalSuspendedCharges.select(".govuk-table thead th").get(3).text() shouldBe messages("whatYouOwe.formal.suspended-charges.table.th4")
 
-        inFormalSuspendedCharges.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(1)").text() shouldBe "29 Jan 2024"
-        inFormalSuspendedCharges.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(2)").text() shouldBe "First payment on account 1"
-        inFormalSuspendedCharges.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(3)").text() shouldBe "2022 to 2023 Tax year"
-        inFormalSuspendedCharges.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(4)").text() shouldBe "£100.25"
+        inFormalSuspendedCharges.select("#suspended-charge-due-date-0").text() shouldBe "29 Jan 2024"
+        inFormalSuspendedCharges.select("#suspendedCharge-due-0").text() shouldBe "First payment on account 1"
+        inFormalSuspendedCharges.select("#suspended-due-charge-tax-year-0").text() shouldBe "2022 to 2023 Tax year"
+        inFormalSuspendedCharges.select("#suspended-charge-amount-due-0").text() shouldBe "£100.25"
 
         pageDocument.getElementById("what-you-owe-total-row").select("span").get(0).text() shouldBe messages("whatYouOwe.total-row.label")
         pageDocument.getElementById("what-you-owe-total-row").select("span").get(1).text() shouldBe "£150.77"
@@ -1593,20 +1593,20 @@ class WhatYouOweViewSpec extends TestSupport with FeatureSwitching with Implicit
         whatYouOwePaymentsDueTable.select(".govuk-table thead th").get(2).text() shouldBe messages("whatYouOwe.formal.suspended-charges.table.th3")
         whatYouOwePaymentsDueTable.select(".govuk-table thead th").get(3).text() shouldBe messages("whatYouOwe.formal.suspended-charges.table.th4")
 
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(1)").text() shouldBe "19 Jan 2024"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(2)").text() shouldBe "Balancing payment (Pre-Making Tax Digital)"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(3)").text() shouldBe "2021 to 2022"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(4)").text() shouldBe "£123,456.67"
+        whatYouOwePaymentsDueTable.select("#balancing-charge-due-date-0").text() shouldBe "19 Jan 2024"
+        whatYouOwePaymentsDueTable.select("#balancing-charge-type-0").text() shouldBe "Balancing payment (Pre-Making Tax Digital)"
+        whatYouOwePaymentsDueTable.select("#balancing-charge-tax-year-0").text() shouldBe "2021 to 2022"
+        whatYouOwePaymentsDueTable.select("#balancing-charge-amount-due-0").text() shouldBe "£123,456.67"
 
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(2) > td:nth-child(1)").text() shouldBe "3 Feb 2024"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(2) > td:nth-child(2)").text() shouldBe "Second payment on account 1"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(2) > td:nth-child(3)").text() shouldBe "2022 to 2023 Tax year"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(2) > td:nth-child(4)").text() shouldBe "£75.00"
+        whatYouOwePaymentsDueTable.select("#due-charge-due-date-0").text() shouldBe "3 Feb 2024"
+        whatYouOwePaymentsDueTable.select("#due-0-link").text() shouldBe "Second payment on account 1"
+        whatYouOwePaymentsDueTable.select("#taxYearSummary-link-0").text() shouldBe "2022 to 2023 Tax year"
+        whatYouOwePaymentsDueTable.select("#due-charge-amount-due-0").text() shouldBe "£75.00"
 
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(3) > td:nth-child(1)").text() shouldBe "29 Jan 2024"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(3) > td:nth-child(2)").text() shouldBe "Extra amount to pay due to HMRC enquiry amendment 1"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(3) > td:nth-child(3)").text() shouldBe "2022 to 2023 Tax year"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(3) > td:nth-child(4)").text() shouldBe "£250.50"
+        whatYouOwePaymentsDueTable.select("#due-charge-due-date-1").text() shouldBe "29 Jan 2024"
+        whatYouOwePaymentsDueTable.select("#due-1-link").text() shouldBe "Extra amount to pay due to HMRC enquiry amendment 2"
+        whatYouOwePaymentsDueTable.select("#taxYearSummary-link-1").text() shouldBe "2022 to 2023 Tax year"
+        whatYouOwePaymentsDueTable.select("#due-charge-amount-due-1").text() shouldBe "£250.50"
 
         val formalSuspendedCharges: Element = pageDocument.getElementById("formal-suspended-charges")
         formalSuspendedCharges.getElementsByTag("h2").text() shouldBe messages("whatYouOwe.formal.suspended-charges")
@@ -1619,10 +1619,10 @@ class WhatYouOweViewSpec extends TestSupport with FeatureSwitching with Implicit
         whatYouOweStandOverTableSuspended.select(".govuk-table thead th").get(2).text() shouldBe messages("whatYouOwe.formal.suspended-charges.table.th3")
         whatYouOweStandOverTableSuspended.select(".govuk-table thead th").get(3).text() shouldBe messages("whatYouOwe.formal.suspended-charges.table.th4")
 
-        whatYouOweStandOverTableSuspended.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(1)").text() shouldBe "29 Jan 2024"
-        whatYouOweStandOverTableSuspended.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(2)").text() shouldBe "Appealed: extra amount to pay due to HMRC enquiry amendment 1"
-        whatYouOweStandOverTableSuspended.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(3)").text() shouldBe "2022 to 2023 Tax year"
-        whatYouOweStandOverTableSuspended.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(4)").text() shouldBe "£100.25"
+        whatYouOweStandOverTableSuspended.select("#suspended-charge-due-date-0").text() shouldBe "29 Jan 2024"
+        whatYouOweStandOverTableSuspended.select("#suspendedCharge-due-0").text() shouldBe "Appealed: extra amount to pay due to HMRC enquiry amendment 1"
+        whatYouOweStandOverTableSuspended.select("#suspended-due-charge-tax-year-0").text() shouldBe "2022 to 2023 Tax year"
+        whatYouOweStandOverTableSuspended.select("#suspended-charge-amount-due-0").text() shouldBe "£100.25"
 
         pageDocument.getElementById("what-you-owe-total-row").select("span").get(0).text() shouldBe messages("whatYouOwe.total-row.label")
         pageDocument.getElementById("what-you-owe-total-row").select("span").get(1).text() shouldBe "£150.77"
@@ -1647,15 +1647,15 @@ class WhatYouOweViewSpec extends TestSupport with FeatureSwitching with Implicit
         whatYouOwePaymentsDueTable.select(".govuk-table thead th").get(2).text() shouldBe messages("whatYouOwe.formal.suspended-charges.table.th3")
         whatYouOwePaymentsDueTable.select(".govuk-table thead th").get(3).text() shouldBe messages("whatYouOwe.formal.suspended-charges.table.th4")
 
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(1)").text() shouldBe "29 Jan 2024"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(2)").text() shouldBe "First payment on account 1"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(3)").text() shouldBe "2022 to 2023 Tax year"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(4)").text() shouldBe "£250.50"
+        whatYouOwePaymentsDueTable.select("#due-charge-due-date-0").text() shouldBe "29 Jan 2024"
+        whatYouOwePaymentsDueTable.select("#due-0-link").text() shouldBe "First payment on account 1"
+        whatYouOwePaymentsDueTable.select("#taxYearSummary-link-0").text() shouldBe "2022 to 2023 Tax year"
+        whatYouOwePaymentsDueTable.select("#due-charge-amount-due-0").text() shouldBe "£250.50"
 
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(2) > td:nth-child(1)").text() shouldBe "3 Feb 2024"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(2) > td:nth-child(2)").text() shouldBe "Extra amount to pay due to HMRC enquiry amendment 2"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(2) > td:nth-child(3)").text() shouldBe "2022 to 2023 Tax year"
-        whatYouOwePaymentsDueTable.select(".govuk-table > tbody > tr:nth-child(2) > td:nth-child(4)").text() shouldBe "£550.30"
+        whatYouOwePaymentsDueTable.select("#due-charge-due-date-1").text() shouldBe "3 Feb 2024"
+        whatYouOwePaymentsDueTable.select("#due-1-link").text() shouldBe "Extra amount to pay due to HMRC enquiry amendment 2"
+        whatYouOwePaymentsDueTable.select("#taxYearSummary-link-1").text() shouldBe "2022 to 2023 Tax year"
+        whatYouOwePaymentsDueTable.select("#due-charge-amount-due-1").text() shouldBe "£550.30"
 
         val suspendedCharges: Element = pageDocument.getElementById("suspended-charges")
         suspendedCharges.getElementsByTag("h2").text() shouldBe messages("whatYouOwe.suspended-charges")
@@ -1668,15 +1668,15 @@ class WhatYouOweViewSpec extends TestSupport with FeatureSwitching with Implicit
         whatYouOweStandOverTableSuspended.select(".govuk-table thead th").get(2).text() shouldBe messages("whatYouOwe.formal.suspended-charges.table.th3")
         whatYouOweStandOverTableSuspended.select(".govuk-table thead th").get(3).text() shouldBe messages("whatYouOwe.formal.suspended-charges.table.th4")
 
-        whatYouOweStandOverTableSuspended.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(1)").text() shouldBe "29 Jan 2024"
-        whatYouOweStandOverTableSuspended.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(2)").text() shouldBe "First payment on account 1"
-        whatYouOweStandOverTableSuspended.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(3)").text() shouldBe "2022 to 2023 Tax year"
-        whatYouOweStandOverTableSuspended.select(".govuk-table > tbody > tr:nth-child(1) > td:nth-child(4)").text() shouldBe "£100.25"
+        whatYouOweStandOverTableSuspended.select("#suspended-charge-due-date-0").text() shouldBe "29 Jan 2024"
+        whatYouOweStandOverTableSuspended.select("#suspendedCharge-due-0-link").text() shouldBe "First payment on account 1"
+        whatYouOweStandOverTableSuspended.select("#suspendedCharge-taxYearSummary-link-0").text() shouldBe "2022 to 2023 Tax year"
+        whatYouOweStandOverTableSuspended.select("#suspended-charge-amount-due-0").text() shouldBe "£100.25"
 
-        whatYouOweStandOverTableSuspended.select(".govuk-table > tbody > tr:nth-child(2) > td:nth-child(1)").text() shouldBe "3 Feb 2024"
-        whatYouOweStandOverTableSuspended.select(".govuk-table > tbody > tr:nth-child(2) > td:nth-child(2)").text() shouldBe "Appealed: extra amount to pay due to HMRC enquiry amendment 2"
-        whatYouOweStandOverTableSuspended.select(".govuk-table > tbody > tr:nth-child(2) > td:nth-child(3)").text() shouldBe "2022 to 2023 Tax year"
-        whatYouOweStandOverTableSuspended.select(".govuk-table > tbody > tr:nth-child(2) > td:nth-child(4)").text() shouldBe "£350.70"
+        whatYouOweStandOverTableSuspended.select("#suspended-charge-due-date-1").text() shouldBe "3 Feb 2024"
+        whatYouOweStandOverTableSuspended.select("#suspendedCharge-due-1-link").text() shouldBe "Appealed: extra amount to pay due to HMRC enquiry amendment 2"
+        whatYouOweStandOverTableSuspended.select("#suspendedCharge-taxYearSummary-link-1").text() shouldBe "2022 to 2023 Tax year"
+        whatYouOweStandOverTableSuspended.select("#suspended-charge-amount-due-1").text() shouldBe "£350.70"
 
         pageDocument.getElementById("what-you-owe-total-row").select("span").get(0).text() shouldBe messages("whatYouOwe.total-row.label")
         pageDocument.getElementById("what-you-owe-total-row").select("span").get(1).text() shouldBe "£450.95"
