@@ -21,9 +21,9 @@
 
 @this()
 
-@(totalAmount: BigDecimal, hasChargeWithAccruingInterest: Boolean)(implicit messages: Messages)
+@(totalAmount: BigDecimal, hasChargeWithAccruingInterest: Boolean, tableRowId: String)(implicit messages: Messages)
 
-<div id="what-you-owe-total-row" class="govuk-!-margin-top-0">
+<div id="@tableRowId" class="govuk-!-margin-top-0">
     <span class="govuk-body govuk-!-font-weight-bold what-you-owe-total-row__label">
         @if(hasChargeWithAccruingInterest){
             @getMessage("total-row.not-including-interest.label")

@@ -37,7 +37,8 @@ $govuk-tag--default: #f8f8f8;
   font-weight: bold;
   }
 
-#what-you-owe-total-row {
+#what-you-owe-total-row,
+#suspended-charges-total-row {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
@@ -187,7 +188,8 @@ $govuk-tag--default: #f8f8f8;
   }
 }
 
-#what-you-owe-total-row {
+#what-you-owe-total-row,
+#suspended-charges-total-row {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
