@@ -45,18 +45,17 @@
         val matchingDocumentDetail = viewModel.payments.documentDetails.find(_.transactionId.contains(matchingPayment.get))
         val matchingFinancialDetail = viewModel.payments.financialDetails.find(_.transactionId.contains(matchingPayment.get))
         val doesCreditHaveBreakdownPage = matchingFinancialDetail.exists(fd => fd.mainTransaction.exists(CreditType.creditsWithSummaryPages.contains))
-        val originalAmount = matchingDocumentDetail.map(_.originalAmount)
-        val isItACredit = originalAmount.exists(_ < 0) && matchingDocumentDetail.exists(_.taxYear != 9999)
-        val findTaxYear = matchingDocumentDetail.map(_.findTaxYear).getOrElse(0)
+        val isItANonPaymentCredit = matchingDocumentDetail.exists(d => d.originalAmount < 0 && d.taxYear != 9999 && d.paymentLotItem.isEmpty)
+        val findCalendarYear = matchingDocumentDetail.map(_.findCalendarYear).getOrElse(0)
 
         val link = {
-            (isItACredit, doesCreditHaveBreakdownPage, viewModel.isAgent, payment.taxYear.isDefined) match {
+            (isItANonPaymentCredit, doesCreditHaveBreakdownPage, viewModel.isAgent, payment.taxYear.isDefined) match {
                 case (false, _, true, _) => financialsRoutes.PaymentAllocationsController.viewPaymentAllocationAgent(matchingPayment.get).url
                 case (false, _, false, _) => financialsRoutes.PaymentAllocationsController.viewPaymentAllocation(matchingPayment.get, viewModel.origin).url
                 case (true, true, true, true) => financialsRoutes.ChargeSummaryController.showAgent(payment.taxYear.get.toInt, matchingPayment.get).url
                 case (true, true, false, true) => financialsRoutes.ChargeSummaryController.show(payment.taxYear.get.toInt, matchingPayment.get, viewModel.origin).url
-                case (true, false, true, true) => financialsRoutes.CreditsSummaryController.showAgentCreditsSummary(findTaxYear).url
-                case (true, false, false, true) => financialsRoutes.CreditsSummaryController.showCreditsSummary(findTaxYear).url
+                case (true, false, true, true) => financialsRoutes.CreditsSummaryController.showAgentCreditsSummary(findCalendarYear).url
+                case (true, false, false, true) => financialsRoutes.CreditsSummaryController.showCreditsSummary(findCalendarYear).url
             }
         }
 

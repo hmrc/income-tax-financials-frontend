@@ -63,13 +63,8 @@ case class DocumentDetail(
                            collectableAmt: Option[BigDecimal] = None
                          ) extends Logging {
 
-  def findTaxYear: Int = taxYear match {
-    case year if taxYear != 9999 => year
-    case year if effectiveDateOfPayment.isDefined => effectiveDateOfPayment.get.getYear
-    case _ => documentDate.getYear
-  }
-
-
+  def findCalendarYear: Int = effectiveDateOfPayment.getOrElse(documentDate).getYear
+  
   def credit: Option[BigDecimal] = originalAmount match {
     case _ if (paymentLotItem.isDefined && paymentLot.isDefined) => None
     case _ if (originalAmount >= 0) => None
