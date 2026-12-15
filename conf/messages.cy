@@ -2394,6 +2394,7 @@ chargeSummary.paymentAllocations.overRepayment.vcnic2           = Taliad wedi’
 chargeSummary.paymentAllocations.overRepayment.nic2             = Taliad wedi’i ddyrannu i Yswiriant Gwladol Dosbarth 2 ar gyfer ad-daliad i’w dalu yn ôl
 chargeSummary.paymentAllocations.overRepayment.sl               = Taliad wedi’i ddyrannu i Fenthyciadau Myfyriwr ar gyfer ad-daliad i’w dalu yn ôl
 chargeSummary.paymentAllocations.overRepayment.cgt              = Taliad wedi’i ddyrannu i Dreth Enillion Cyfalaf ar gyfer ad-daliad i’w dalu yn ôl
+chargeSummary.paymentAllocations.overRepayment.lpi.text         = Taliad wedi’i ddyrannu i log am dalu’n hwyr ar ad-daliad i’w dalu yn ôl
 chargeSummary.paymentAllocations.mfaDebit                       = Taliad wedi’i roi tuag at addasiad CThEF
 
 chargeSummary.codingOutHeader                                      = Taliad Hunanasesiad (drwy’ch cod treth TWE)

@@ -2413,6 +2413,7 @@ chargeSummary.paymentAllocations.overRepayment.vcnic2              = Payment all
 chargeSummary.paymentAllocations.overRepayment.nic2                = Payment allocated to class 2 National Insurance for refund to pay back
 chargeSummary.paymentAllocations.overRepayment.sl                  = Payment allocated to student Loans for refund to pay back
 chargeSummary.paymentAllocations.overRepayment.cgt                 = Payment allocated to capital Gains Tax for refund to pay back
+chargeSummary.paymentAllocations.overRepayment.lpi.text            = Payment allocated to late payment interest on a refund to pay back
 chargeSummary.paymentAllocations.mfaDebit                          = Payment put towards HMRC adjustment
 
 chargeSummary.codingOutHeader                                      = Self Assessment payment (through your PAYE tax code)
