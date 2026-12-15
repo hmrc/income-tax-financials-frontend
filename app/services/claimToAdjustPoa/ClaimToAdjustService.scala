@@ -16,7 +16,7 @@
 
 package services.claimToAdjustPoa
 
-import services.DateServiceInterface
+import services.{DateServiceInterface, ITSAStatusService}
 import cats.data.EitherT
 import auth.MtdItUser
 import models.core.Nino
@@ -35,27 +35,31 @@ import scala.concurrent.{ExecutionContext, Future}
 class ClaimToAdjustService @Inject()(val financialDetailsConnector: FinancialDetailsConnector,
                                      val chargeHistoryConnector: ChargeHistoryConnector,
                                      val calculationListConnector: CalculationListConnector,
-                                     implicit val dateService: DateServiceInterface)
+                                     implicit val dateService: DateServiceInterface,
+                                     val itsaStatusService: ITSAStatusService)
                                     (implicit ec: ExecutionContext) extends ClaimToAdjustHelper {
 
   def getPoaTaxYearForEntryPoint(nino: Nino)
                                 (implicit hc: HeaderCarrier, user: MtdItUser[_]): Future[Either[Throwable, Option[TaxYear]]] = {
-    val validTaxYearsWithPoas = getPoaAdjustableTaxYears.foldLeft[Future[Either[Exception, List[TaxYear]]]](Future.successful(Right(List.empty))) { (acc, item) =>
-      financialDetailsConnector.getFinancialDetails(item.endYear, nino.value).flatMap {
-        case financialDetails: FinancialDetailsModel if financialDetails.arePoaPaymentsPresent().isDefined => acc.map {
-          case Left(error) => Left(error)
-          case Right(yearsList) => Right(yearsList :+ item)
+    itsaStatusService.getFirstMandatedOrVoluntaryYear.flatMap {
+      case Some(firstTaxYear: TaxYear) => val validTaxYearsWithPoas = getPoaAdjustableTaxYears(firstTaxYear).foldLeft[Future[Either[Exception, List[TaxYear]]]](Future.successful(Right(List.empty))) { (acc, item) =>
+        financialDetailsConnector.getFinancialDetails(item.endYear, nino.value).flatMap {
+          case financialDetails: FinancialDetailsModel if financialDetails.arePoaPaymentsPresent().isDefined => acc.map {
+            case Left(error) => Left(error)
+            case Right(yearsList) => Right(yearsList :+ item)
+          }
+          case error: FinancialDetailsErrorModel if error.code != NOT_FOUND => Future.successful(Left(new Exception("There was an error whilst fetching financial details data")))
+          case _ => acc
         }
-        case error: FinancialDetailsErrorModel if error.code != NOT_FOUND => Future.successful(Left(new Exception("There was an error whilst fetching financial details data")))
-        case _ => acc
-      }
-    } //this code produces either a Future[Left[Error]] if there was an error getting the finDetails, or a List (of 0-2) valid tax years with POAs
-    validTaxYearsWithPoas.flatMap {
-      case Left(error) => Future.successful(Left(error))
-      case Right(taxYearsList) => checkCrystallisation(nino, taxYearsList)(hc, dateService, user, calculationListConnector, ec).map {
-        case None => Right(None)
-        case Some(taxYear: TaxYear) => Right(Some(taxYear))
-      }
+      } //this code produces either a Future[Left[Error]] if there was an error getting the finDetails, or a List (of 0-2) valid tax years with POAs
+        validTaxYearsWithPoas.flatMap {
+          case Left(error) => Future.successful(Left(error))
+          case Right(taxYearsList) => checkCrystallisation(nino, taxYearsList)(hc, dateService, user, calculationListConnector, ec).map {
+            case None => Right(None)
+            case Some(taxYear: TaxYear) => Right(Some(taxYear))
+          }
+        }
+      case None => Future.successful(Right(None))
     }
   }
 
@@ -116,24 +120,29 @@ class ClaimToAdjustService @Inject()(val financialDetailsConnector: FinancialDet
 
   private def getPoaModelAndFinancialDetailsForNonCrystallised(nino: Nino)
                                                               (implicit hc: HeaderCarrier, user: MtdItUser[_]): Future[Either[Throwable, FinancialDetailsAndPoaModel]] = {
-    checkCrystallisation(nino, getPoaAdjustableTaxYears)(hc, dateService, user, calculationListConnector, ec).flatMap {
-      case None => Future.successful(Right(FinancialDetailsAndPoaModel(None, None)))
-      case Some(taxYear: TaxYear) =>
-        financialDetailsConnector.getFinancialDetails(taxYear.endYear, nino.value).map {
-          case financialDetails: FinancialDetailsModel =>
-            val charges = sortByTaxYearC(financialDetails.toChargeItem)
-            getPaymentOnAccountModel(charges, taxYear = taxYear) match {
-              case Right(x) =>
-                Right(FinancialDetailsAndPoaModel(Some(financialDetails), x))
-              case Left(ex) =>
-                Left(ex)
+    itsaStatusService.getFirstMandatedOrVoluntaryYear.flatMap {
+      case Some(firstTaxYear) =>
+        checkCrystallisation(nino, getPoaAdjustableTaxYears(firstTaxYear))(hc, dateService, user, calculationListConnector, ec).flatMap {
+          case None => Future.successful(Right(FinancialDetailsAndPoaModel(None, None)))
+          case Some(taxYear: TaxYear) =>
+            financialDetailsConnector.getFinancialDetails(taxYear.endYear, nino.value).map {
+              case financialDetails: FinancialDetailsModel =>
+                val charges = sortByTaxYearC(financialDetails.toChargeItem)
+                getPaymentOnAccountModel(charges, taxYear = taxYear) match {
+                  case Right(x) =>
+                    Right(FinancialDetailsAndPoaModel(Some(financialDetails), x))
+                  case Left(ex) =>
+                    Left(ex)
+                }
+              case error: FinancialDetailsErrorModel if error.code != NOT_FOUND =>
+                Left(new Exception("There was an error whilst fetching financial details data"))
+              case _ =>
+                Right(FinancialDetailsAndPoaModel(None, Some(generateZeroedPoas(taxYear))))
             }
-          case error: FinancialDetailsErrorModel if error.code != NOT_FOUND =>
-            Left(new Exception("There was an error whilst fetching financial details data"))
-          case _ =>
-            Right(FinancialDetailsAndPoaModel(None, Some(generateZeroedPoas(taxYear))))
         }
+      case None => Future.successful(Right(FinancialDetailsAndPoaModel(None, None)))
     }
+    
   }
 
 

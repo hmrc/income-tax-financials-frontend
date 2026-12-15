@@ -63,4 +63,8 @@ trait MockITSAStatusService extends UnitSpec with BeforeAndAfterEach {
           LatencyYearsAnnual(Some(!taxYear1Status), Some(!taxYear2Status)))))
   }
 
+  def setupMockGetFirstMandatedOrVoluntaryYear(response: Option[TaxYear]): Unit = {
+    when(mockITSAStatusService.getFirstMandatedOrVoluntaryYear(any(), any(), any()))
+      .thenReturn(Future.successful(response))
+  }
 }

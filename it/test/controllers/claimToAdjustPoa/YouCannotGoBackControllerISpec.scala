@@ -28,6 +28,9 @@ import testConstants.BaseIntegrationTestConstants.{testMtditid, testNino}
 import helpers.FinancialDetailsStub
 import testConstants.ClaimToAdjustPoaTestConstants.{testTaxYearPoa, validFinancialDetailsResponseBody, validSession}
 import helpers.GetInsourceDetailsStub
+import helpers.servicemocks.ITSAStatusDetailsStub.stubGetITSAStatusFutureYearsSinceStart
+import models.incomeSourceDetails.TaxYear
+import models.itsaStatus.ITSAStatus
 
 class YouCannotGoBackControllerISpec extends ControllerISpecHelper {
 
@@ -63,6 +66,7 @@ class YouCannotGoBackControllerISpec extends ControllerISpecHelper {
             s"render the You cannot go back page" when {
               s"the journeyCompleted flag is set to false" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 stubFinancialDetailsResponse()
                 await(sessionService.setMongoData(Some(validSession)))
 
@@ -75,6 +79,7 @@ class YouCannotGoBackControllerISpec extends ControllerISpecHelper {
 
               s"the journeyCompleted flag is set to true" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 stubFinancialDetailsResponse()
                 await(sessionService.setMongoData(Some(validSession.copy(journeyCompleted = true))))
 
@@ -89,6 +94,7 @@ class YouCannotGoBackControllerISpec extends ControllerISpecHelper {
             s"return status $INTERNAL_SERVER_ERROR" when {
               "session is missing" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 stubFinancialDetailsResponse()
 
                 val result = buildGETMTDClient(path, additionalCookies).futureValue
@@ -98,6 +104,7 @@ class YouCannotGoBackControllerISpec extends ControllerISpecHelper {
               }
               "poa data is missing" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 stubFinancialDetailsResponse(testEmptyFinancialDetailsModelJson)
                 await(sessionService.setMongoData(Some(validSession.copy(journeyCompleted = true))))
 

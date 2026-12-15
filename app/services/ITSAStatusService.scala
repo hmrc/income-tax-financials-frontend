@@ -105,6 +105,17 @@ class ITSAStatusService @Inject()(itsaStatusConnector: ITSAStatusConnector,
         }.toMap
       }
   }
+  
+  def getAllMandatedOrVoluntaryYears(implicit hc: HeaderCarrier, ec: ExecutionContext, user: MtdItUser[_]): Future[List[TaxYear]] = {
+    getStatusTillAvailableFutureYears(TaxYear(2020, 2021)).map(_.filter((_, status) => status.isMandatedOrVoluntary).keys.toList)
+  }
+  
+  def getFirstMandatedOrVoluntaryYear(implicit hc: HeaderCarrier, ec: ExecutionContext, user: MtdItUser[_]): Future[Option[TaxYear]] = {
+    getAllMandatedOrVoluntaryYears.map(_.foldLeft[Option[TaxYear]](None)((result, taxYear) => result match {
+      case Some(oldValue) if oldValue.isBefore(taxYear) => result
+      case _ => Some(taxYear)
+    }))
+  }
 
   private def parseTaxYear(taxYear: String) = {
     //item.taxYear has string format as 2021-22

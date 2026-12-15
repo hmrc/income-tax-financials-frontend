@@ -17,7 +17,6 @@
 package controllers.claimToAdjustPoa
 
 import controllers.ControllerISpecHelper
-
 import enums.{MTDIndividual, MTDSupportingAgent, MTDUserRole}
 import models.core.NormalMode
 import testConstants.BaseIntegrationTestConstants.{testDate, testMtditid, testNino}
@@ -29,6 +28,9 @@ import testConstants.FinancialDetailsIntegrationTestConstants.*
 import play.api.http.Status.{INTERNAL_SERVER_ERROR, OK, SEE_OTHER}
 import play.api.test.Helpers.{await, defaultAwaitTimeout}
 import helpers.GetInsourceDetailsStub
+import helpers.servicemocks.ITSAStatusDetailsStub.stubGetITSAStatusFutureYearsSinceStart
+import models.incomeSourceDetails.TaxYear
+import models.itsaStatus.ITSAStatus
 
 class SelectYourReasonControllerISpec extends ControllerISpecHelper {
 
@@ -70,6 +72,7 @@ class SelectYourReasonControllerISpec extends ControllerISpecHelper {
             s"render the Select your reason page" when {
               "user has entered an amount lower than current amount" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -89,6 +92,7 @@ class SelectYourReasonControllerISpec extends ControllerISpecHelper {
 
               "user has entered an amount lower than current amount but PoA adjustment reason is populated in session data" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -111,6 +115,7 @@ class SelectYourReasonControllerISpec extends ControllerISpecHelper {
 
               "user has entered an amount higher than current amount" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -136,6 +141,7 @@ class SelectYourReasonControllerISpec extends ControllerISpecHelper {
 
               "journeyCompleted flag is true and the user tries to access the page" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -159,6 +165,7 @@ class SelectYourReasonControllerISpec extends ControllerISpecHelper {
               "no adjust POA session is found" in {
                 stubAuthorised(mtdUserRole)
 
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -190,6 +197,7 @@ class SelectYourReasonControllerISpec extends ControllerISpecHelper {
             "redirect to EnterPOAAmount" when {
               s"when originalAmount >= relevantAmount" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -213,6 +221,7 @@ class SelectYourReasonControllerISpec extends ControllerISpecHelper {
             "redirect to Check Your Answers page" when {
               "when originalAmount < relevantAmount" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -237,6 +246,7 @@ class SelectYourReasonControllerISpec extends ControllerISpecHelper {
               "no adjust POA session is found" in {
                 stubAuthorised(mtdUserRole)
 
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )

@@ -17,10 +17,9 @@
 package controllers.claimToAdjustPoa
 
 import controllers.ControllerISpecHelper
-
 import enums.{MTDIndividual, MTDSupportingAgent, MTDUserRole}
 import models.core.AccountingPeriodModel
-import models.incomeSourceDetails.{BusinessDetailsModel, IncomeSourceDetailsModel}
+import models.incomeSourceDetails.{BusinessDetailsModel, IncomeSourceDetailsModel, TaxYear}
 import testConstants.BaseIntegrationTestConstants.*
 import helpers.FinancialDetailsStub
 import models.claimToAdjustPoa.{MainIncomeLower, PoaAmendmentData}
@@ -30,6 +29,8 @@ import play.api.http.Status.*
 import play.api.libs.json.{JsValue, Json}
 import play.api.test.Helpers.{await, defaultAwaitTimeout}
 import helpers.GetInsourceDetailsStub
+import helpers.servicemocks.ITSAStatusDetailsStub.stubGetITSAStatusFutureYearsSinceStart
+import models.itsaStatus.ITSAStatus
 
 import java.time.LocalDate
 
@@ -102,6 +103,7 @@ class ConfirmationForAdjustingPoaControllerISpec extends ControllerISpecHelper {
               "non-crystallised financial details are found" in {
                 stubAuthorised(mtdUserRole)
                 stubFinancialDetailsResponse()
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 await(sessionService.setMongoData(Some(validSession)))
 
                 val result = buildGETMTDClient(path, additionalCookies).futureValue
@@ -114,7 +116,8 @@ class ConfirmationForAdjustingPoaControllerISpec extends ControllerISpecHelper {
               "journeyCompleted flag is true and the user tries to access the page" in {
                 stubAuthorised(mtdUserRole)
                 stubFinancialDetailsResponse()
-
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
+                
                 await(sessionService.setMongoData(Some(PoaAmendmentData(None, None, journeyCompleted = true))))
 
                 val result = buildGETMTDClient(path, additionalCookies).futureValue
@@ -128,6 +131,8 @@ class ConfirmationForAdjustingPoaControllerISpec extends ControllerISpecHelper {
               "an error response is returned when requesting financial details" in {
                 stubAuthorised(mtdUserRole)
                 stubFinancialDetailsResponse(testFinancialDetailsErrorModelJson)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
+                
                 await(sessionService.setMongoData(Some(validSession)))
 
                 val result = buildGETMTDClient(path, additionalCookies).futureValue
@@ -138,6 +143,8 @@ class ConfirmationForAdjustingPoaControllerISpec extends ControllerISpecHelper {
               "no non-crystallised financial details are found" in {
                 stubAuthorised(mtdUserRole)
                 stubFinancialDetailsResponse(testEmptyFinancialDetailsModelJson)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
+                
                 await(sessionService.setMongoData(Some(validSession)))
 
                 val result = buildGETMTDClient(path, additionalCookies).futureValue
@@ -205,6 +212,7 @@ class ConfirmationForAdjustingPoaControllerISpec extends ControllerISpecHelper {
               "an error response is returned when requesting financial details" in {
                 stubAuthorised(mtdUserRole, isNrsAuthStubCall = true)
                 stubFinancialDetailsResponse(testFinancialDetailsErrorModelJson)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 await(sessionService.setMongoData(Some(validSession)))
 
                 val result = buildPOSTMTDPostClient(path, additionalCookies, Map.empty).futureValue
@@ -215,6 +223,7 @@ class ConfirmationForAdjustingPoaControllerISpec extends ControllerISpecHelper {
               "no non-crystallised financial details are found" in {
                 stubAuthorised(mtdUserRole, isNrsAuthStubCall = true)
                 stubFinancialDetailsResponse(testEmptyFinancialDetailsModelJson)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 await(sessionService.setMongoData(Some(validSession)))
 
                 val result = buildPOSTMTDPostClient(path, additionalCookies, Map.empty).futureValue
@@ -225,6 +234,7 @@ class ConfirmationForAdjustingPoaControllerISpec extends ControllerISpecHelper {
               "some session data is missing" in {
                 stubAuthorised(mtdUserRole, isNrsAuthStubCall = true)
                 stubFinancialDetailsResponse()
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 await(sessionService.setMongoData(Some(
                   validSession.copy(poaAdjustmentReason = None)
                 )))

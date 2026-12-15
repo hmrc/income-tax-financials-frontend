@@ -17,7 +17,6 @@
 package controllers.claimToAdjustPoa
 
 import controllers.ControllerISpecHelper
-
 import enums.{MTDIndividual, MTDSupportingAgent, MTDUserRole}
 import models.core.NormalMode
 import testConstants.BaseIntegrationTestConstants.{testDate, testMtditid, testNino}
@@ -30,6 +29,9 @@ import org.jsoup.nodes.Document
 import play.api.http.Status.{INTERNAL_SERVER_ERROR, OK, SEE_OTHER}
 import play.api.test.Helpers.{await, defaultAwaitTimeout}
 import helpers.GetInsourceDetailsStub
+import helpers.servicemocks.ITSAStatusDetailsStub.stubGetITSAStatusFutureYearsSinceStart
+import models.incomeSourceDetails.TaxYear
+import models.itsaStatus.ITSAStatus
 import play.api.libs.json.Json
 
 class WhatYouNeedToKnowControllerISpec extends ControllerISpecHelper {
@@ -60,6 +62,7 @@ class WhatYouNeedToKnowControllerISpec extends ControllerISpecHelper {
             s"render the What you need to know page" when {
               s"User has originalAmount >= relevantAmount" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -86,6 +89,7 @@ class WhatYouNeedToKnowControllerISpec extends ControllerISpecHelper {
               "User has originalAmount < relevantAmount" that {
                 "is not paid or partially paid" in {
                   stubAuthorised(mtdUserRole)
+                  stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                     OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                   )
@@ -111,6 +115,7 @@ class WhatYouNeedToKnowControllerISpec extends ControllerISpecHelper {
 
                 "is partially paid should display additional content" in {
                   stubAuthorised(mtdUserRole)
+                  stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                     OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                   )
@@ -147,6 +152,7 @@ class WhatYouNeedToKnowControllerISpec extends ControllerISpecHelper {
 
               "user has POAs that are fully paid" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -184,6 +190,7 @@ class WhatYouNeedToKnowControllerISpec extends ControllerISpecHelper {
             s"return status $SEE_OTHER and redirect to the You Cannot Go Back page" when {
               "journeyCompleted flag is true and the user tries to access the page" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -206,6 +213,7 @@ class WhatYouNeedToKnowControllerISpec extends ControllerISpecHelper {
             s"return $INTERNAL_SERVER_ERROR" when {
               "the financial details API returns an error" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )

@@ -23,7 +23,7 @@ import services.DateService
 import testConstants.BaseTestConstants.{testMtditid, testNino, testUserNino}
 import testUtils.TestSupport
 import mocks.connectors.{MockChargeHistoryConnector, MockFinancialDetailsConnector}
-import mocks.services.MockFinancialDetailsService
+import mocks.services.{MockFinancialDetailsService, MockITSAStatusService}
 import models.chargeHistory.{ChargeHistoryModel, ChargesHistoryModel}
 import models.claimToAdjustPoa.viewModels.PaymentOnAccountViewModel
 import models.{BalanceDetails, DocumentDetail, FinancialDetail, FinancialDetailsErrorModel, FinancialDetailsModel}
@@ -38,7 +38,7 @@ import scala.annotation.unused
 import scala.language.reflectiveCalls
 
 class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConnector with MockChargeHistoryConnector
-  with MockFinancialDetailsService with MockCalculationListConnector {
+  with MockFinancialDetailsService with MockCalculationListConnector with MockITSAStatusService {
 
   def newFixture(date: LocalDate): (ClaimToAdjustService, DateService) = {
     implicit val mockDateService: DateService = new DateService {
@@ -54,7 +54,8 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
       mockFinancialDetailsConnector,
       mockChargeHistoryConnector,
       mockCalculationListConnector,
-      mockDateService
+      mockDateService,
+      mockITSAStatusService
     )
 
     (service, mockDateService)
@@ -127,6 +128,7 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
         setupGetCalculationList(testNino, "23-24", testMtditid)(calculationListSuccessResponseModelNonCrystallised)
         setupMockGetFinancialDetails(2024, testNino)(userPOADetails2024)
         setupMockGetFinancialDetails(2023, testNino)(genericUserPoaDetails(2023, outstandingAmount = 250.00))
+        setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
 
         val (service, _)  = newFixture(LocalDate.of(2023, 8, 27))
         val result = service.getPoaTaxYearForEntryPoint(testUserNino)
@@ -134,11 +136,11 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
         result.futureValue shouldBe Right(Some(TaxYear(startYear = 2022, endYear = 2023)))
 
       }
-      "a user has two sets of document details relating to PoA data. The second year is a CTA amendable year. Only the second year is non-crystallised" in {
-        setupGetCalculationList(testNino, "22-23", testMtditid)(calculationListSuccessResponseModelCrystallised)
+
+      "a user's current year is a non MTD year so no data exists. The second year is a CTA amendable year and is non-crystallised" in {
         setupGetCalculationList(testNino, "23-24", testMtditid)(calculationListSuccessResponseModelNonCrystallised)
         setupMockGetFinancialDetails(2024, testNino)(userPOADetails2024)
-        setupMockGetFinancialDetails(2023, testNino)(genericUserPoaDetails(2023, outstandingAmount = 250.00))
+        setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2024)))
 
         val (service, _) = newFixture(LocalDate.of(2023, 8, 27))
         val result = service.getPoaTaxYearForEntryPoint(testUserNino)
@@ -146,9 +148,12 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
         result.futureValue shouldBe Right(Some(TaxYear(startYear = 2023, endYear = 2024)))
 
       }
+
       "a user has only one CTA amendable year. This year has POA data and is not crystallised" in {
         setupGetCalculationList(testNino, "23-24", testMtditid)(calculationListSuccessResponseModelNonCrystallised)
         setupMockGetFinancialDetails(2024, testNino)(userPOADetails2024)
+        setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
+
 
         val (service, _) = newFixture(LocalDate.of(2024, 4, 1))
         val result = service.getPoaTaxYearForEntryPoint(testUserNino)
@@ -157,11 +162,11 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
 
       }
       "a user has only one CTA amendable year. They have signed up in CY, so CY-1 is not crystallised, but has no POAS, so only CY is amendable" in {
-        setupGetCalculationList(testNino, "22-23", testMtditid)(calculationListSuccessResponseModelNonCrystallised)
         setupGetCalculationList(testNino, "23-24", testMtditid)(calculationListSuccessResponseModelNonCrystallised)
 
         setupMockGetFinancialDetails(2024, testNino)(userPOADetails2024)
-        setupMockGetFinancialDetails(2023, testNino)(userNoPoaDetails)
+
+        setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2024)))
 
         val (service, _) = newFixture(LocalDate.of(2023, 4, 20))
         val result = service.getPoaTaxYearForEntryPoint(testUserNino)
@@ -173,6 +178,7 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
         setupGetCalculationList(testNino, "23-24", testMtditid)(calculationListSuccessResponseModelNonCrystallised)
         setupMockGetFinancialDetails(2024, testNino)(userPOADetails2024)
         setupMockGetFinancialDetails(2023, testNino)(genericUserPoaDetailsWithPoaCredits(2023, outstandingAmount = 250.00))
+        setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
 
         val (service, _) = newFixture(LocalDate.of(2023, 8, 27))
         val result = service.getPoaTaxYearForEntryPoint(testUserNino)
@@ -188,11 +194,23 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
         setupMockGetFinancialDetails(2024, testNino)(userNoPoaDetails)
         setupMockGetFinancialDetails(2023, testNino)(userNoPoaDetails)
 
+        setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
+
+
         val (service, _)  = newFixture(LocalDate.of(2023, 8, 27))
         val result = service.getPoaTaxYearForEntryPoint(testUserNino)
 
         result.futureValue shouldBe Right(None)
 
+      }
+
+      "the amendable years are non-MTD years" in {
+        setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2025)))
+
+        val (service, _) = newFixture(LocalDate.of(2023, 8, 27))
+        val result = service.getPoaTaxYearForEntryPoint(testUserNino)
+
+        result.futureValue shouldBe Right(None)
       }
     }
     "return an exception" when {
@@ -202,6 +220,8 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
 
         setupMockGetFinancialDetails(2024, testNino)(financialDetailsErrorModel(500))
         setupMockGetFinancialDetails(2023, testNino)(financialDetailsErrorModel(500))
+
+        setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
 
         val (service, _)  = newFixture(LocalDate.of(2023, 8, 27))
         val result = service.getPoaTaxYearForEntryPoint(testUserNino)
@@ -220,6 +240,8 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
         setupMockGetFinancialDetails(2024, testNino)(genericUserPoaDetails(2023, outstandingAmount = 250.00))
         setupMockGetFinancialDetails(2023, testNino)(userPOADetails2023)
 
+        setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
+
         val (service, _) = newFixture(LocalDate.of(2023, 8, 27))
         val result = service.getPoaForNonCrystallisedTaxYear(testUserNino)
 
@@ -232,6 +254,8 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
         setupMockGetFinancialDetails(2024, testNino)(userPOADetails2024)
         setupMockGetFinancialDetails(2023, testNino)(genericUserPoaDetails(2023, outstandingAmount = 250.00))
 
+        setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
+
         val (service, _) = newFixture(LocalDate.of(2023, 8, 27))
         val result = service.getPoaForNonCrystallisedTaxYear(testUserNino)
 
@@ -241,6 +265,8 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
       "a user has only one CTA amendable year. This year has POA data and is not crystallised" in {
         setupGetCalculationList(testNino, "23-24", testMtditid)(calculationListSuccessResponseModelNonCrystallised)
         setupMockGetFinancialDetails(2024, testNino)(userPOADetails2024)
+
+        setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
 
         val (service, _)  = newFixture(LocalDate.of(2024, 4, 1))
         val result = service.getPoaForNonCrystallisedTaxYear(testUserNino)
@@ -254,6 +280,8 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
         setupGetCalculationList(testNino, "23-24", testMtditid)(calculationListSuccessResponseModelNonCrystallised)
         setupMockGetFinancialDetails(2024, testNino)(userNoPoaDetails)
         setupMockGetFinancialDetails(2023, testNino)(userNoPoaDetails)
+
+        setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
 
         val (service, _) = newFixture(LocalDate.of(2023, 8, 27))
         val result = service.getPoaForNonCrystallisedTaxYear(testUserNino)
@@ -269,6 +297,8 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
 
         setupMockGetFinancialDetails(2024, testNino)(financialDetailsErrorModel(500))
         setupMockGetFinancialDetails(2023, testNino)(financialDetailsErrorModel(500))
+
+        setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
 
         val (service, _)  = newFixture(LocalDate.of(2023, 8, 27))
         val result = service.getPoaForNonCrystallisedTaxYear(testUserNino)
@@ -291,6 +321,8 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
         ChargeHistoryModel(s"$taxYear", "1040000125", LocalDate.of(taxYear, 2, 14), "ITSA- POA 2", 2500, LocalDateTime.of(LocalDate.of(taxYear + 1, 2, 14), LocalTime.of(10, 30, 45)), "Customer Request", Some("002")))
 
       setupGetCalculationList(testNino, "22-23", testMtditid)(calculationListSuccessResponseModelNonCrystallised)
+
+      setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
 
       setupGetChargeHistory(testNino, Some("ABCD1234"))(ChargesHistoryModel(
         idType = "NINO",
@@ -331,6 +363,8 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
 
       setupGetCalculationList(testNino, "22-23", testMtditid)(calculationListSuccessResponseModelNonCrystallised)
 
+      setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
+
       setupGetChargeHistory(testNino, Some("ABCD1234"))(ChargesHistoryModel(
         idType = "NINO",
         idValue = testNino,
@@ -367,6 +401,8 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
       @unused val financialDetailsModelWithoutDocumentDetails = financialDetailsModelBothPoas
       setupMockGetFinancialDetails(taxYear, testNino)(FinancialDetailsErrorModel(500, "failed call"))
 
+      setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
+
       setupGetChargeHistory(testNino, Some("ABCD1234"))(ChargesHistoryModel(
         idType = "NINO",
         idValue = testNino,
@@ -397,6 +433,8 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
 
       setupGetCalculationList(testNino, "22-23", testMtditid)(calculationListSuccessResponseModelNonCrystallised)
 
+      setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
+
       setupGetChargeHistory(testNino, Some("ABCD1234"))(ChargesHistoryModel(
         idType = "NINO",
         idValue = testNino,
@@ -426,6 +464,8 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
 
       setupGetCalculationList(testNino, "22-23", testMtditid)(calculationListSuccessResponseModelNonCrystallised)
 
+      setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
+
       setupGetChargeHistory(testNino, Some("ABCD1234"))(ChargesHistoryModel(
         idType = "NINO",
         idValue = testNino,
@@ -453,6 +493,8 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
 
       setupMockGetFinancialDetails(taxYear, testNino)(financialDetailsModelWithoutDocumentDetails)
 
+      setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
+
       setupGetChargeHistory(testNino, None)(ChargesHistoryModel(
         idType = "NINO",
         idValue = testNino,
@@ -479,6 +521,8 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
 
       setupGetCalculationList(testNino, "22-23", testMtditid)(calculationListSuccessResponseModelNonCrystallised)
 
+      setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
+
       setupGetChargeHistory(testNino, Some("ABCD1234"))(ChargesHistoryModel(
         idType = "NINO",
         idValue = testNino,
@@ -504,6 +548,8 @@ class ClaimToAdjustServiceSpec extends TestSupport with MockFinancialDetailsConn
         ChargeHistoryModel(s"$taxYear", "1040000125", LocalDate.of(taxYear, 2, 14), "ITSA- POA 2", 2500, LocalDateTime.of(LocalDate.of(taxYear + 1, 2, 14), LocalTime.of(9, 30, 45)), "Customer Request", Some("002")))
 
       setupGetCalculationList(testNino, "22-23", testMtditid)(calculationListSuccessResponseModelNonCrystallised)
+
+      setupMockGetFirstMandatedOrVoluntaryYear(Some(TaxYear.forYearEnd(2023)))
 
       setupGetChargeHistory(testNino, Some("ABCD1234"))(ChargesHistoryModel(
         idType = "NINO",

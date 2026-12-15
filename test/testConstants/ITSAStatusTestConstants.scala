@@ -28,6 +28,7 @@ object ITSAStatusTestConstants {
   val statusDetailNotRollover = StatusDetail("2023-06-15T15:38:33.960Z", ITSAStatus.NoStatus, StatusReason.SignupReturnAvailable, Some(8000.25))
   val statusDetailRollover = StatusDetail("2023-06-15T15:38:33.960Z", ITSAStatus.NoStatus, StatusReason.Rollover, Some(8000.25))
   val statusDetailMTDMandatedAndReasonNotRollover = StatusDetail("2023-06-15T15:38:33.960Z", ITSAStatus.Mandated, StatusReason.SignupReturnAvailable, Some(8000.25))
+  val statusDetailMTDVoluntaryAndReasonNotRollover = StatusDetail("2023-06-15T15:38:33.960Z", ITSAStatus.Mandated, StatusReason.SignupReturnAvailable, Some(8000.25))
   val statusDetailMTDMandatedAndReasonRollover = StatusDetail("2023-06-15T15:38:33.960Z", ITSAStatus.Mandated, StatusReason.Rollover, Some(8000.25))
   val statusDetailAnnualAndReasonRollover = StatusDetail("2023-06-15T15:38:33.960Z", ITSAStatus.Annual, StatusReason.Rollover, Some(8000.25))
   val statusDetailAnnualAndReasonNotRollover = StatusDetail("2023-06-15T15:38:33.960Z", ITSAStatus.Annual, StatusReason.SignupReturnAvailable, Some(8000.25))
@@ -49,6 +50,15 @@ object ITSAStatusTestConstants {
       ITSAStatusResponseModel("2019-20", Some(List(statusDetailNotRollover))),
       ITSAStatusResponseModel("2020-21", Some(List(statusDetailNotRollover))),
       ITSAStatusResponseModel("2021-22", Some(List(statusDetailNotRollover)))
+    )
+  }
+
+  val successMultipleYearITSAStatusWithVaryingStatues = {
+    List(
+      ITSAStatusResponseModel("2020-21", Some(List(statusDetailAnnualAndReasonNotRollover))),
+      ITSAStatusResponseModel("2021-22", Some(List(statusDetailAnnualAndReasonNotRollover))),
+      ITSAStatusResponseModel("2022-23", Some(List(statusDetailMTDVoluntaryAndReasonNotRollover))),
+      ITSAStatusResponseModel("2023-24", Some(List(statusDetailMTDMandatedAndReasonNotRollover)))
     )
   }
   val successITSAStatusResponseModelMinimal = ITSAStatusResponseModel("2019-20", None)
