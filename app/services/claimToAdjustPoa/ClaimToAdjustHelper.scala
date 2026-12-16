@@ -153,7 +153,7 @@ trait ClaimToAdjustHelper extends Logging {
     }
   }
 
-  protected def getPoaAdjustableTaxYears(implicit dateService: DateServiceInterface): List[TaxYear] = {
+  protected def getPoaAdjustableTaxYears(earliestTaxYear: TaxYear)(implicit dateService: DateServiceInterface): List[TaxYear] = {
     if (dateService.isAfterTaxReturnDeadlineButBeforeTaxYearEnd) {
       List(
         TaxYear.makeTaxYearWithEndYear(dateService.getCurrentTaxYearEnd)
@@ -163,7 +163,7 @@ trait ClaimToAdjustHelper extends Logging {
         TaxYear.makeTaxYearWithEndYear(dateService.getCurrentTaxYearEnd).addYears(-1),
         TaxYear.makeTaxYearWithEndYear(dateService.getCurrentTaxYearEnd)
       ).sortBy(_.endYear)
-    }
+    }.filterNot(_.isBefore(earliestTaxYear))
   }
   protected def isSubsequentAdjustment(chargeHistoryConnector: ChargeHistoryConnector, chargeReference: Option[String])
                                       (implicit hc: HeaderCarrier, user: MtdItUser[_], ec: ExecutionContext): Future[Either[Throwable, Boolean]] = {

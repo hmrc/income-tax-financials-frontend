@@ -17,12 +17,11 @@
 package controllers.claimToAdjustPoa
 
 import controllers.ControllerISpecHelper
-
 import com.github.tomakehurst.wiremock.stubbing.StubMapping
 import enums.{MTDIndividual, MTDSupportingAgent, MTDUserRole}
 import helpers.servicemocks.AuditStub.verifyAuditContainsDetail
 import models.core.AccountingPeriodModel
-import models.incomeSourceDetails.{BusinessDetailsModel, IncomeSourceDetailsModel}
+import models.incomeSourceDetails.{BusinessDetailsModel, IncomeSourceDetailsModel, TaxYear}
 import testConstants.BaseIntegrationTestConstants.*
 import controllers.claimToAdjustPoa.routes.{ApiFailureSubmittingPoaController, PoaAdjustedController}
 import helpers.FinancialDetailsStub
@@ -36,6 +35,8 @@ import play.api.http.Status.*
 import play.api.libs.json.{JsValue, Json}
 import play.api.test.Helpers.{await, defaultAwaitTimeout}
 import helpers.GetInsourceDetailsStub
+import helpers.servicemocks.ITSAStatusDetailsStub.*
+import models.itsaStatus.ITSAStatus
 
 import java.time.LocalDate
 
@@ -126,6 +127,7 @@ class CheckYourAnswersControllerISpec extends ControllerISpecHelper {
               "user has successfully entered a new POA amount" in {
                 stubAuthorised(mtdUserRole)
                 setupGetFinancialDetails()
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 await(sessionService.setMongoData(Some(validSession)))
 
                 val result = buildGETMTDClient(path, additionalCookies).futureValue
@@ -139,6 +141,7 @@ class CheckYourAnswersControllerISpec extends ControllerISpecHelper {
               "journeyCompleted flag is true and the user tries to access the page" in {
                 stubAuthorised(mtdUserRole)
                 setupGetFinancialDetails()
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 await(sessionService.setMongoData(Some(PoaAmendmentData(None, None, journeyCompleted = true))))
 
                 val result = buildGETMTDClient(path, additionalCookies).futureValue
@@ -153,6 +156,7 @@ class CheckYourAnswersControllerISpec extends ControllerISpecHelper {
               "the Payment On Account Adjustment reason is missing from the session" in {
                 stubAuthorised(mtdUserRole)
                 setupGetFinancialDetails()
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 await(sessionService.setMongoData(Some(validSession.copy(poaAdjustmentReason = None))))
 
                 val result = buildGETMTDClient(path, additionalCookies).futureValue
@@ -163,6 +167,7 @@ class CheckYourAnswersControllerISpec extends ControllerISpecHelper {
               "the New Payment On Account Amount is missing from the session" in {
                 stubAuthorised(mtdUserRole)
                 setupGetFinancialDetails()
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 await(sessionService.setMongoData(Some(validSession.copy(poaAdjustmentReason = None))))
 
                 val result = buildGETMTDClient(path, additionalCookies).futureValue
@@ -173,6 +178,7 @@ class CheckYourAnswersControllerISpec extends ControllerISpecHelper {
               "both the New Payment On Account Amount and adjustment reason are missing from the session" in {
                 stubAuthorised(mtdUserRole)
                 setupGetFinancialDetails()
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 await(sessionService.setMongoData(Some(validSession.copy(poaAdjustmentReason = None, newPoaAmount = None))))
 
                 val result = buildGETMTDClient(path, additionalCookies).futureValue
@@ -183,7 +189,8 @@ class CheckYourAnswersControllerISpec extends ControllerISpecHelper {
               "no adjust POA session is found" in {
                 stubAuthorised(mtdUserRole)
                 setupGetFinancialDetails()
-
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
+                
                 val result = buildGETMTDClient(path, additionalCookies).futureValue
                 result should have(
                   httpStatus(INTERNAL_SERVER_ERROR)
@@ -197,6 +204,7 @@ class CheckYourAnswersControllerISpec extends ControllerISpecHelper {
                 FinancialDetailsStub.stubGetFinancialDetailsByDateRange(testNino, s"${testTaxYear - 2}-04-06", s"${testTaxYear - 1}-04-05")(
                   OK, testEmptyFinancialDetailsModelJson
                 )
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 await(sessionService.setMongoData(Some(validSession)))
 
                 val result = buildGETMTDClient(path, additionalCookies).futureValue
@@ -220,7 +228,7 @@ class CheckYourAnswersControllerISpec extends ControllerISpecHelper {
             "redirect to PoaAdjustedController" when {
               "a success response is returned when submitting POA" in {
                 stubAuthorised(mtdUserRole)
-
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 stubFinancialDetailsResponse()
                 await(sessionService.setMongoData(Some(validSession)))
 
@@ -242,6 +250,7 @@ class CheckYourAnswersControllerISpec extends ControllerISpecHelper {
               "no non-crystallised financial details are found" in {
                 stubAuthorised(mtdUserRole)
                 stubFinancialDetailsResponse(testEmptyFinancialDetailsModelJson)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 await(sessionService.setMongoData(Some(validSession)))
 
                 FinancialDetailsStub.stubPostClaimToAdjustPoa(
@@ -263,6 +272,7 @@ class CheckYourAnswersControllerISpec extends ControllerISpecHelper {
               "an error response is returned when submitting POA" in {
                 stubAuthorised(mtdUserRole)
 
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 stubFinancialDetailsResponse()
                 await(sessionService.setMongoData(Some(validSession)))
 
@@ -284,6 +294,7 @@ class CheckYourAnswersControllerISpec extends ControllerISpecHelper {
               "an error response is returned when requesting financial details" in {
                 stubAuthorised(mtdUserRole)
 
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 stubFinancialDetailsResponse(testFinancialDetailsErrorModelJson)
                 await(sessionService.setMongoData(Some(validSession)))
 
@@ -296,6 +307,8 @@ class CheckYourAnswersControllerISpec extends ControllerISpecHelper {
               "some session data is missing" in {
                 stubAuthorised(mtdUserRole)
                 stubFinancialDetailsResponse()
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
+                
                 await(sessionService.setMongoData(Some(
                   validSession.copy(poaAdjustmentReason = None)
                 )))

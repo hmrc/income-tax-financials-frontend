@@ -17,8 +17,6 @@
 package controllers.claimToAdjustPoa
 
 import controllers.ControllerISpecHelper
-
-
 import enums.{MTDIndividual, MTDSupportingAgent, MTDUserRole}
 import testConstants.BaseIntegrationTestConstants.*
 import helpers.FinancialDetailsStub
@@ -28,6 +26,9 @@ import testConstants.FinancialDetailsIntegrationTestConstants.*
 import play.api.http.Status.{INTERNAL_SERVER_ERROR, OK}
 import play.api.test.Helpers.{await, defaultAwaitTimeout}
 import helpers.GetInsourceDetailsStub
+import helpers.servicemocks.ITSAStatusDetailsStub.stubGetITSAStatusFutureYearsSinceStart
+import models.incomeSourceDetails.TaxYear
+import models.itsaStatus.ITSAStatus
 
 class PoaAdjustedControllerISpec extends ControllerISpecHelper {
 
@@ -56,6 +57,7 @@ class PoaAdjustedControllerISpec extends ControllerISpecHelper {
             s"render the poa adjust success page" when {
               "journey completed flag is set to false" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -74,6 +76,7 @@ class PoaAdjustedControllerISpec extends ControllerISpecHelper {
               }
               "The journeyCompleted flag is set to true" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -96,6 +99,7 @@ class PoaAdjustedControllerISpec extends ControllerISpecHelper {
               "no non-crystallised financial details are found" in {
                 stubAuthorised(mtdUserRole)
 
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )

@@ -17,8 +17,6 @@
 package controllers.claimToAdjustPoa
 
 import controllers.ControllerISpecHelper
-
-
 import enums.{MTDIndividual, MTDSupportingAgent, MTDUserRole}
 import testConstants.BaseIntegrationTestConstants.*
 import helpers.FinancialDetailsStub
@@ -28,6 +26,9 @@ import testConstants.FinancialDetailsIntegrationTestConstants.*
 import play.api.http.Status.*
 import play.api.test.Helpers.{await, defaultAwaitTimeout}
 import helpers.GetInsourceDetailsStub
+import helpers.servicemocks.ITSAStatusDetailsStub._
+import models.incomeSourceDetails.TaxYear
+import models.itsaStatus.ITSAStatus
 import play.api.libs.json.*
 
 class AmendablePoaControllerISpec extends ControllerISpecHelper {
@@ -61,6 +62,7 @@ class AmendablePoaControllerISpec extends ControllerISpecHelper {
             s"render the Adjusting your payments on account page" when {
               "there is no active session" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -80,6 +82,7 @@ class AmendablePoaControllerISpec extends ControllerISpecHelper {
               }
               "there is an active session and journeyCompleted = false" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
 
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
@@ -108,6 +111,7 @@ class AmendablePoaControllerISpec extends ControllerISpecHelper {
 
               "there is an active session and journeyCompleted = true" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
 
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
@@ -139,6 +143,7 @@ class AmendablePoaControllerISpec extends ControllerISpecHelper {
             s"return $INTERNAL_SERVER_ERROR" when {
               "non-crystallised financial details are found but charge history returned an error response" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
 
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))

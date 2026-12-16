@@ -60,6 +60,30 @@ object ITSAStatusDetailsStub extends ComponentSpecBase {
          |""".stripMargin
     )
   }
+  
+  def stubGetITSAStatusFutureYearsSinceStart(responses: Map[TaxYear, ITSAStatus], nino: String = testNino): StubMapping = {
+    WiremockHelper.stubGet(
+      url = getUrl("20-21", futureYears = true, nino),
+      status = OK,
+      body = responses.foldLeft(JsArray()) {
+        case (array, (taxYear, status)) =>
+          val itsaStatusObject =
+            Json.parse(
+              s"""{
+                 |  "taxYear": "$taxYear",
+                 |  "itsaStatusDetails": [
+                 |    {
+                 |      "submittedOn": "2023-06-01T10:19:00.303Z",
+                 |      "status": "$status",
+                 |      "statusReason": "Sign up - return available",
+                 |      "businessIncomePriorTo2Years": 99999999999.99
+                 |    }
+                 |  ]
+                 |}""".stripMargin)
+          array.append(itsaStatusObject)
+      }.toString()
+    )
+  }
 
   def stubGetITSAStatusFutureYearsDetails(
                                            taxYear: TaxYear,

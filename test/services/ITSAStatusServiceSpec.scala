@@ -21,6 +21,7 @@ import testConstants.BaseTestConstants.{testMtdItUser, testNino}
 import testConstants.BusinessDetailsTestConstants.{testLatencyDetails3, testLatencyDetails4, testLatencyDetails5}
 import mocks.connectors.MockITSAStatusConnector
 import models.incomeSourceDetails.{LatencyYearsAnnual, LatencyYearsQuarterly, LatencyYearsQuarterlyAndAnnualStatus, TaxYear}
+import models.itsaStatus.ITSAStatusResponseModel
 import testConstants.ITSAStatusTestConstants.*
 import testUtils.TestSupport
 
@@ -78,6 +79,40 @@ class ITSAStatusServiceSpec extends TestSupport with MockITSAStatusConnector {
         when(mockDateService.getCurrentTaxYearEnd).thenReturn(taxYearEnd)
         setupGetITSAStatusDetail(testNino, yearRange, true, false)(Right(successMultipleYearITSAStatusWithUnknownResponse))
         TestITSAStatusService.getStatusTillAvailableFutureYears(taxYear)(headerCarrier, ec, testMtdItUser).futureValue shouldBe yearToUnknownStatus
+      }
+    }
+  }
+
+  "getAllMandatedOrVoluntaryYears" when {
+    "a mixture of statuses is returned" should {
+      "return only those with a status of Voluntary or Mandated" in {
+        when(mockDateService.getCurrentTaxYearEnd).thenReturn(taxYearEnd)
+        setupGetITSAStatusDetail(testNino, "20-21", true, false)(Right(successMultipleYearITSAStatusWithVaryingStatues))
+        TestITSAStatusService.getAllMandatedOrVoluntaryYears(headerCarrier, ec, testMtdItUser).futureValue shouldBe List(TaxYear.forYearEnd(2023), TaxYear.forYearEnd(2024))
+      }
+
+      "return no tax years if none of the statuses are Voluntary or Mandated" in {
+        when(mockDateService.getCurrentTaxYearEnd).thenReturn(taxYearEnd)
+        setupGetITSAStatusDetail(testNino, "20-21", true, false)(Right(successMultipleYearITSAStatusWithUnknownResponse))
+        TestITSAStatusService.getAllMandatedOrVoluntaryYears(headerCarrier, ec, testMtdItUser).futureValue shouldBe List.empty[TaxYear]
+      }
+    }
+  }
+
+  "getFirstMandatedOrVoluntaryYear" when {
+    "multiple tax years have the correct status" should {
+      "return only the earliest tax year" in {
+        when(mockDateService.getCurrentTaxYearEnd).thenReturn(taxYearEnd)
+        setupGetITSAStatusDetail(testNino, "20-21", true, false)(Right(successMultipleYearITSAStatusWithVaryingStatues))
+        TestITSAStatusService.getFirstMandatedOrVoluntaryYear(headerCarrier, ec, testMtdItUser).futureValue shouldBe Some(TaxYear.forYearEnd(2023))
+      }
+    }
+
+    "when no tax years have the correct status" should {
+      "return None" in {
+        when(mockDateService.getCurrentTaxYearEnd).thenReturn(taxYearEnd)
+        setupGetITSAStatusDetail(testNino, "20-21", true, false)(Right(successMultipleYearITSAStatusWithUnknownResponse))
+        TestITSAStatusService.getFirstMandatedOrVoluntaryYear(headerCarrier, ec, testMtdItUser).futureValue shouldBe None
       }
     }
   }

@@ -17,7 +17,6 @@
 package controllers.claimToAdjustPoa
 
 import controllers.ControllerISpecHelper
-
 import enums.{MTDIndividual, MTDSupportingAgent, MTDUserRole}
 import models.core.{CheckMode, NormalMode}
 import testConstants.BaseIntegrationTestConstants.{testDate, testMtditid, testNino}
@@ -29,6 +28,9 @@ import play.api.http.Status.*
 import play.api.i18n.MessagesApi
 import play.api.test.Helpers.{await, defaultAwaitTimeout}
 import helpers.GetInsourceDetailsStub
+import helpers.servicemocks.ITSAStatusDetailsStub.stubGetITSAStatusFutureYearsSinceStart
+import models.incomeSourceDetails.TaxYear
+import models.itsaStatus.ITSAStatus
 import play.api.libs.json.*
 
 class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
@@ -82,6 +84,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
             s"render the Enter PoA Amount page" when {
               "the user has not previously adjusted their PoA" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -105,6 +108,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
 
               "User is authorised and has not previously adjusted their PoA but PoA amount is populated in session data" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -128,6 +132,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
 
               "User has previously adjusted their PoA" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -151,6 +156,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
               s"redirect to the You Cannot Go Back page" when {
                 "journeyCompleted flag is true and the user tries to access the page" in {
                   stubAuthorised(mtdUserRole)
+                  stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                     OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                   )
@@ -174,6 +180,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
                 "no adjust POA session is found" in {
                   stubAuthorised(mtdUserRole)
 
+                  stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                   GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(OK,
                     propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString)))
 
@@ -206,6 +213,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
             "redirect to Select your reason page" when {
               "user has decreased poa" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -232,6 +240,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
             s"return status $SEE_OTHER and redirect to check details page" when {
               "user has increased poa" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -256,6 +265,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
 
               "user was on decrease only journey" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -288,6 +298,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
               "no adjust POA session is found due to an error response from charge history" in {
                 stubAuthorised(mtdUserRole)
 
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -324,6 +335,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
             s"render the Enter PoA Amount page" that {
               "has the amount pre-populated" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -362,6 +374,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
             "redirect to check your answers page, and overwrite amount in session" when {
               "user is on decrease only journey, and has entered new amount" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -387,6 +400,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
 
               "user is on increase/decrease journey, had previously increased, is still increasing" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -411,6 +425,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
               "user is on increase/decrease journey, had previously decreased, is now increasing" in {
                 stubAuthorised(mtdUserRole)
 
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -434,6 +449,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
 
               "user is on increase/decrease journey, had previously decreased, is still decreasing" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
@@ -459,6 +475,7 @@ class EnterPoaAmountControllerISpec extends ControllerISpecHelper {
             s"return status $SEE_OTHER and redirect to select your reason page" when {
               "user is on increase/decrease journey, had previously increased, is now decreasing" in {
                 stubAuthorised(mtdUserRole)
+                stubGetITSAStatusFutureYearsSinceStart(Map(TaxYear.forYearEnd(2021) -> ITSAStatus.Voluntary))
                 GetInsourceDetailsStub.stubGetIncomeSourceDetailsResponse(testMtditid)(
                   OK, propertyOnlyResponseWithMigrationData(testTaxYear - 1, Some(testTaxYear.toString))
                 )
