@@ -32,7 +32,9 @@
 @allocationLinkHTML(link: String, linkText: String) = {
     <a class="govuk-link" href="@link">
         @linkText
-        <span class="govuk-visually-hidden"> @viewModel.taxYearToCodingOut</span>
+        @if(viewModel.chargeItem.transactionType == MfaDebitCharge) {
+            <span class="govuk-visually-hidden"> @viewModel.taxYearToCodingOut</span>
+        }
     </a>
 }
 
@@ -61,6 +63,7 @@
 
         val linkText =
             if (viewModel.chargeItem.transactionType == MfaDebitCharge) messages("chargeSummary.paymentAllocations.mfaDebit")
+            else if (viewModel.latePaymentInterestCharge) messages("chargeSummary.paymentAllocations.overRepayment.lpi.text")
             else messages(allocation.getPaymentAllocationTextInChargeSummary, viewModel.taxYearFromCodingOut, viewModel.taxYearToCodingOut)
 
         allocationLinkHTML(link, linkText)

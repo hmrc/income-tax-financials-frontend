@@ -114,6 +114,7 @@ object FinancialDetail {
         case MTypePOA2 => "poa2"
         case MTypeBCD => "bcd"
         case MainTypeOnAccount => "onAccount"
+        case MTypeITSAOverRepayment => "overRepayment"
       }
 
   def getMessageKeyForChargeType(chargeType: Option[String]): Option[String] =
@@ -144,6 +145,7 @@ object FinancialDetail {
     val MTypePOA2 = "SA Payment on Account 2"
     val MTypeBCD = "SA Balancing Charge"
     val MainTypeOnAccount = "On Account"
+    val MTypeITSAOverRepayment = "ITSA Over-repayment"
 
     // Sub Charge Types / Partials
     val CTypePartITSA = "ITSA"
@@ -181,6 +183,7 @@ object FinancialDetail {
         MTypePOA1 -> supportedPOA1CTypeParts,
         MTypePOA2 -> supportedPOA2CTypeParts,
         MTypeBCD -> supportedBCDCTypeParts,
+        MTypeITSAOverRepayment -> supportedBCDCTypeParts,
         MainTypeOnAccount -> subChargeOnAccount
       )
   }
